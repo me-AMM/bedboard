@@ -9,7 +9,7 @@ Synthetic data only: no real patient information.
 - Shows every ward's beds as Free, Occupied or Cleaning, with free-bed counts.
 - Staff change a bed's status; every change is recorded with its time (`bed_events`).
 - JSON API: `GET /api/beds?ward=&status=`, `GET /api/summary`, `PATCH /api/beds/<id>` with `{"status": "Free"}`.
-- `/health` (checks the database) and `/metrics` (Prometheus text format).
+- `/health` (checks the database; used for readiness), `/livez` (never touches the database; used for liveness) and `/metrics` (Prometheus text format).
 
 ## Where each model runs (all on one Ubuntu VM, host-only IP 192.168.167.128)
 

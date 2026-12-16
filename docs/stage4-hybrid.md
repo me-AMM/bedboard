@@ -5,7 +5,7 @@ Each technique has one role. No new application code.
 | Part | Runs on | Why it is placed there |
 | --- | --- | --- |
 | PostgreSQL | the VM from Stage 1 (system service, data on the VM disk) | Data needs one stable home that does not move when Pods are replaced, and is backed up every night (see Backups below) |
-| App image | the image built in Stage 2 (`bedboard-app:1.1`) | Same tested artifact in every model |
+| App image | the image built in Stage 2 (`bedboard-app:1.2`) | Same tested artifact in every model |
 | App | Kubernetes Deployment, 2 replicas, on minikube | The stateless part gets self-healing and one-command scaling |
 
 The cluster reaches the database by the VM's host-only IP, `192.168.167.128`, port 5432. PostgreSQL listens on all interfaces (`listen_addresses = '*'`), because naming the host-only IP fails at boot if PostgreSQL starts before that interface has its address. Only the minikube network (`192.168.49.0/24`) is allowed in, by both `pg_hba.conf` and ufw.
@@ -37,20 +37,23 @@ Back to Stage 3: `kubectl apply -f k8s/10-postgres.yaml -f k8s/20-app.yaml`. The
 
 ## Results (`bash deploy/k8s/hybrid.sh`, 16 Dec 2026)
 
+Image `bedboard-app:1.2`. Times are the median of 3 runs (the three values in brackets); each run started from Stage 3.
+
 | Test | Result |
 | --- | --- |
-| Hybrid rollout | Ready in 8.1 s; Pods see `DB_HOST=192.168.167.128` |
+| Hybrid rollout | Ready in 8.1 s (9.4, 8.1, 8.1); Pods see `DB_HOST=192.168.167.128` |
 | Same data everywhere | Bed 4 set to Cleaning through Kubernetes; the Stage 1 app on the VM shows Cleaning too |
-| Data after deleting all app Pods | 2 new Pods ready in 4.6 s; bed 4 still Cleaning |
-| Scaling 2 -> 4 | 4 ready Pods in 2.0 s |
-| Database stopped | Readiness probes fail, Kubernetes takes the Pods out of the Service: no answer instead of errors. Liveness does not restart them (0 restarts) |
-| Database started again | Service answering 2.3 s later, no manual action |
+| Data after deleting all app Pods | 2 new Pods ready in 4.7 s (4.6, 4.8, 4.7); bed 4 still Cleaning |
+| Scaling 2 -> 4 | 4 ready Pods in 4.8 s (4.2, 4.8, 4.9) |
+| Database stopped | Readiness probes fail and Kubernetes takes the Pods out of the Service, so users get Nginx's 502 page until it is back. Liveness does not restart them (0 restarts) |
+| Database started again | Service answering 2.3 s later (2.5, 2.3, 2.3), no manual action |
+| Database unreachable for 40 s (ufw drops the cluster's packets) | Pods taken out of the Service, 0 restarts in all 3 runs: liveness uses `/livez`, which never touches the database. Service back 0.8 s (0.6, 0.8, 1.0) after the database is reachable again |
 
 | Measure | Hybrid result |
 | --- | --- |
 | Time to start the service | Rollout to ready: 8.1 s (database already running on the VM) |
 | Disk space used | App image in the cluster 50 MB (compressed); database data on the VM disk, about 64 MB |
-| Memory used when idle | App Pods 80 MB each; PostgreSQL on the VM 61 MB (its service cgroup; shared with Stage 1); cluster node about 1 GB |
+| Memory used when idle | App Pods 80 MB each; PostgreSQL on the VM 61 MB when warm (Stage 1 measurement, same server), 23 MB right after the test restarts it; cluster node 0.9 to 1.6 GB |
 | Behaviour when the app is stopped | Pods replaced automatically; database outage handled by readiness, recovers on its own |
 | Effort to run four copies | One command, `kubectl scale`; the database on the VM is unchanged |
 

@@ -11,7 +11,8 @@ bed_status() { curl -fsS "$URL/api/beds" | python3 -c "import sys,json; print([b
 ready() { kubectl $NS get deploy bedboard -o jsonpath='{.status.readyReplicas}'; }
 
 # Poll the Service in the background and count failed requests during each test
-probe_start() { rm -f /tmp/probe; ( while true; do curl -s -o /dev/null -w '%{http_code}\n' --max-time 1 "$URL/health" >> /tmp/probe; sleep 0.2; done ) & PROBE=$!; }
+# (about 15 requests a second, each with a 2 s limit)
+probe_start() { rm -f /tmp/probe; ( while true; do curl -s -o /dev/null -w '%{http_code}\n' --max-time 2 "$URL/health" >> /tmp/probe; sleep 0.05; done ) & PROBE=$!; }
 probe_stop() { kill $PROBE 2>/dev/null; wait $PROBE 2>/dev/null; echo "requests during test: $(wc -l < /tmp/probe), failed: $(grep -vc '^200$' /tmp/probe)"; }
 
 # Stage 3 only: in hybrid mode the steps below would switch the cluster back to Stage 3
@@ -37,14 +38,17 @@ echo "deleted $VICTIM, back to 2 ready Pods in $(since $T0) s"
 probe_stop
 kubectl $NS get pods -l app=bedboard --no-headers | awk '{print "after: ", $1, $5}'
 
-echo "== Scaling: 2 -> 4 replicas with one command"
+echo "== Scaling: 2 -> 4 replicas with one command, then back to 2"
+probe_start
 T0=$(now); kubectl $NS scale deploy/bedboard --replicas=4 >/dev/null
 until [ "$(ready)" = "4" ]; do sleep 0.2; done
 echo "4 ready Pods in $(since $T0) s"
 kubectl $NS get pods -l app=bedboard --no-headers | awk '{print "  ", $1, $2}'
 echo "Pods answering (served by):"
-for i in $(seq 1 12); do curl -fsS "$URL/" | grep -o 'served by [^<]*'; done | sort | uniq -c
+for _ in $(seq 1 12); do curl -fsS "$URL/" | grep -o 'served by [^<]*'; done | sort | uniq -c
 kubectl $NS scale deploy/bedboard --replicas=2 >/dev/null
+sleep 10   # the two removed Pods finish their 5 s preStop pause and shut down
+printf "scale 2 -> 4 -> 2, "; probe_stop
 
 echo "== Data survives deleting the database Pod (PVC)"
 patch_bed 3 Cleaning; echo "bed 3 set to: $(bed_status 3)"
@@ -55,19 +59,25 @@ echo "new db Pod serving in $(since $T0) s; bed 3 now: $(bed_status 3)"
 patch_bed 3 Occupied
 
 echo "== Time to start the service (rollout restart of the app)"
+probe_start
 T0=$(now); kubectl $NS rollout restart deploy/bedboard >/dev/null
 kubectl $NS rollout status deploy/bedboard --timeout=180s >/dev/null
-echo "rolling restart of 2 Pods: $(since $T0) s (no downtime: old Pods serve until new ones are ready)"
+echo "rolling restart of 2 Pods: $(since $T0) s (old Pods serve until new ones are ready)"
+printf "rolling restart, "; probe_stop
 
 echo "== Disk"
-minikube ssh -- sudo crictl images 2>/dev/null | grep -E 'bedboard-app|postgres' | awk '{print "image in cluster:", $1":"$2, $NF}'
+minikube ssh -- sudo crictl images 2>/dev/null </dev/null | grep -E 'bedboard-app|postgres' | awk '{print "image in cluster (compressed):", $1":"$2, $NF}'
+docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E '^(bedboard-app|postgres|gcr.io/k8s-minikube/kicbase):' \
+    | grep -v '<none>' | awk '{print "in Docker on the VM (on disk):", $1, $2}'
 DBPOD=$(kubectl $NS get pod -l app=db -o name)
-echo "PVC pgdata used: $(kubectl $NS exec "$DBPOD" -- du -sh /var/lib/postgresql | cut -f1)"
-echo "minikube node container: $(docker ps -s --filter name=minikube --format '{{.Size}}')"
+echo "PVC pgdata used: $(kubectl $NS exec "$DBPOD" -- du -sh /var/lib/postgresql </dev/null | cut -f1)"
 
-echo "== Memory when idle (waiting 60 s for metrics)"
-sleep 60
-kubectl $NS top pods 2>&1
+echo "== Memory when idle (10 s after the last test; crictl inside the node)"
+sleep 10
+for c in app postgres; do
+    minikube ssh -- sudo crictl stats --label io.kubernetes.container.name=$c 2>/dev/null </dev/null \
+        | tail -n +2 | awk -v c=$c '{print c, "container:", $4}'
+done
 echo "whole minikube node (cluster overhead incl. control plane): $(docker stats --no-stream --format '{{.MemUsage}}' minikube)"
 
 echo "== Behaviour when the app is stopped (scale to 0)"

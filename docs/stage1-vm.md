@@ -74,9 +74,9 @@ Measured 16 Dec 2026 on the final VM (8 vCPU, 6 GB RAM), the same VM as Stages 2
 
 | Measure | VM result |
 | --- | --- |
-| Time to start the service | App restart to first healthy answer: 0.55 s and 0.62 s (two runs). Full VM boot: 20.3 s |
+| Time to start the service | App restart to first healthy answer: 0.45 s (median of 3 runs: 0.44, 0.45, 0.45; two earlier runs just after a reboot took 0.55 and 0.62 s). Full VM boot: 20.3 s |
 | Disk space used | App + venv 36 MB, PostgreSQL data 64 MB (shared with Stage 4). Whole root disk 12 GB, but that now includes Docker and minikube |
-| Memory used when idle | Gunicorn (`bedboard` service, 2 workers) 76 MB, PostgreSQL 61 MB, Nginx 9 MB |
+| Memory used when idle | Gunicorn (`bedboard` service, 2 workers) 76 MB, PostgreSQL 61 MB, Nginx 9 MB (the same in all 3 runs, within 1 MB) |
 | Behaviour when the app is stopped | Nginx returns 502 until someone runs `systemctl start bedboard`. A crash is restarted by systemd (`Restart=always`), a manual stop is not |
 | Effort to run four copies | Manual: four more VMs, or four Gunicorn services on different ports plus Nginx load balancing. Not practical |
 

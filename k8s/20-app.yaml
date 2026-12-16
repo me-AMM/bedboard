@@ -1,6 +1,6 @@
 # Stage 3 and 4: the app as a Deployment with two replicas behind a Service.
 # Stage 3: DB_HOST=db (the in-cluster database Service).
-# Stage 4: overlay k8s/hybrid points DB_HOST at the VM.
+# Stage 4: k8s/hybrid/app-hybrid.yaml is the same file with DB_HOST pointing at the VM.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,9 +14,13 @@ spec:
     metadata:
       labels: { app: bedboard }
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: bedboard-app:1.1
+          image: bedboard-app:1.2
           imagePullPolicy: IfNotPresent     # image is loaded into minikube, not pulled
           ports:
             - containerPort: 5000
@@ -28,14 +32,29 @@ spec:
           readinessProbe:            # no traffic until the app and database answer
             httpGet: { path: /health, port: 5000 }
             periodSeconds: 3
+            timeoutSeconds: 4        # /health waits up to 3 s for the database
             failureThreshold: 2
-          livenessProbe:             # restart a hung app; /metrics does not need the database
-            httpGet: { path: /metrics, port: 5000 }
+          livenessProbe:             # restart a hung app; /livez never touches the database
+            httpGet: { path: /livez, port: 5000 }
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 2
+          lifecycle:
+            preStop:                 # keep serving while the Service stops sending traffic here
+              exec: { command: ["sleep", "5"] }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - name: tmp              # Gunicorn's worker heartbeat files
+              mountPath: /tmp
           resources:
             requests: { memory: 64Mi, cpu: 50m }
             limits: { memory: 256Mi }
+      volumes:
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 16Mi }
 ---
 apiVersion: v1
 kind: Service

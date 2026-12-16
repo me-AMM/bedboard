@@ -9,7 +9,11 @@ A local minikube cluster runs inside the Ubuntu VM (Docker driver, 2 CPU, 2.2 GB
 | PVC `pgdata` (1 Gi), Deployment `db`, Service `db` | `k8s/10-postgres.yaml` | PostgreSQL 18 with persistent data |
 | Deployment `bedboard` (2 replicas), Service `bedboard` (NodePort 30080) | `k8s/20-app.yaml` | the app image from Stage 2 |
 
-Probes: readiness on `/health` (no traffic until the app and database answer), liveness on `/metrics` (restarts a hung app, does not depend on the database).
+Probes: readiness on `/health` (no traffic until the app and database answer), liveness on `/livez` (restarts a hung app; it never touches the database, so a database outage cannot cause restarts).
+
+Graceful shutdown: each app Pod waits 5 s (`preStop`) before Gunicorn stops, so the Service has time to stop sending it traffic. Without it, requests failed when Pods were deleted or scaled down.
+
+Security: the app runs as user 10001 (non-root), with a read-only root filesystem (only `/tmp` is writable, in memory), no Linux capabilities and no privilege escalation.
 
 ## Install and start (on the VM)
 
@@ -23,7 +27,7 @@ bash deploy/vm/k8s-autostart.sh  # systemd unit: minikube starts at boot, stops 
 ## Deploy
 
 ```bash
-minikube image load bedboard-app:1.1
+minikube image load bedboard-app:1.2
 kubectl apply -f k8s/00-namespace.yaml
 kubectl -n bedboard create secret generic bedboard-db --from-env-file=.env
 kubectl apply -f k8s/10-postgres.yaml -f k8s/20-app.yaml
@@ -47,18 +51,23 @@ kubectl -n bedboard scale deploy/bedboard --replicas=4 # scaling with one comman
 
 ## Results (`bash deploy/k8s/measure.sh`, 16 Dec 2026)
 
+Image `bedboard-app:1.2`. Times are the median of 3 runs (the three values in brackets). During each test the Service was polled about 15 times a second.
+
 | Test | Result |
 | --- | --- |
-| Self-healing | Deleted one app Pod: back to 2 ready Pods in 4.2 s. 20 requests during the test, 0 failed |
-| Scaling 2 -> 4 | 4 ready Pods in 3.8 s; 12 requests were spread over the Pods by the Service |
-| Data on PVC | Bed 3 set to Cleaning, database Pod deleted: new Pod serving in 2.4 s, bed 3 still Cleaning |
+| Self-healing | Deleted one app Pod: back to 2 ready Pods in 4.6 s (4.6, 4.7, 4.3). 200 requests during the three tests, 0 failed |
+| Scaling 2 -> 4 -> 2 | 4 ready Pods in 2.0 s (2.0, 2.0, 4.7); requests spread over the Pods by the Service. Scaling back to 2: 575 requests during the three tests, 0 failed |
+| Rolling restart | 5.6 s (5.6, 5.6, 5.8); 239 requests during the three tests, 0 failed |
+| Data on PVC | Bed 3 set to Cleaning, database Pod deleted: new Pod serving in 4.3 s (4.2, 4.3, 5.4), bed 3 still Cleaning |
+
+Before the 5 s `preStop` pause was added, one run had 1 failed request when a Pod was deleted, and another a reset connection after scaling down.
 
 | Measure | Kubernetes result |
 | --- | --- |
-| Time to start the service | Fresh deploy (incl. pulling PostgreSQL, measured by hand): 58 s. Deploy with the images already in the cluster (`measure.sh`): 5.0 s. Rolling restart of the app: 7.8 s with no downtime. First cluster start: several minutes (one-time downloads) |
-| Disk space used | Images in the cluster (compressed): app 50 MB, PostgreSQL 123 MB. PVC data 63 MB. minikube base image 1.89 GB |
-| Memory used when idle | App Pods 79 MB each, PostgreSQL 27 MB. The cluster node itself (control plane included): about 1 GB |
-| Behaviour when the app is stopped | Scaled to 0: no answer. A deleted or crashed Pod is replaced automatically; back to 2 Pods in 4.0 s |
+| Time to start the service | Fresh deploy (incl. pulling PostgreSQL, one run by hand): 58 s. Deploy with the images already in the cluster: 4.9 s (3.2, 4.9, 5.5). Rolling restart of the app: 5.6 s with no failed requests. First cluster start: several minutes (one-time downloads) |
+| Disk space used | Same images as Stage 2: app 50 MB, PostgreSQL 123 MB compressed (206 MB and 449 MB on disk). PVC data 63 MB. minikube base image 1.89 GB |
+| Memory used when idle | App Pods 79 MB each, PostgreSQL 25 MB (`crictl stats` inside the node). The cluster node itself (control plane included): about 0.9 GB after a fresh start, about 1.6 GB right after these test runs |
+| Behaviour when the app is stopped | Scaled to 0: no answer. A deleted or crashed Pod is replaced automatically; scaled back from 0, 2 Pods are ready in 4.0 s (4.0, 4.1, 4.0) |
 | Effort to run four copies | One command: `kubectl scale deploy/bedboard --replicas=4`. The Service balances traffic |
 
 ## Notes

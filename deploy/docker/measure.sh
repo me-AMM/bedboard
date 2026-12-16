@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.." || exit 1
 URL=http://${HOST_IP:-192.168.167.128}:8081   # compose publishes 8081 on the host-only IP only
-wait_healthy() { local t0=$(date +%s.%N); until curl -fsS -o /dev/null "$URL/health" 2>/dev/null; do sleep 0.1; done; echo "$(date +%s.%N) - $t0" | bc; }
+wait_healthy() { local t0; t0=$(date +%s.%N); until curl -fsS -o /dev/null "$URL/health" 2>/dev/null; do sleep 0.1; done; echo "$(date +%s.%N) - $t0" | bc; }
 patch_bed() { curl -fsS -X PATCH -H 'Content-Type: application/json' -d "{\"status\":\"$2\"}" "$URL/api/beds/$1" | python3 -c 'import sys,json; print(json.load(sys.stdin)["status"])'; }
 bed_status() { curl -fsS "$URL/api/beds" | python3 -c "import sys,json; print([b['status'] for b in json.load(sys.stdin) if b['id']==$1][0])"; }
 

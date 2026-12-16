@@ -141,7 +141,12 @@ def index():
 
 @app.post("/beds/<int:bed_id>/status")
 def change_status_form(bed_id):
-    set_status(bed_id, request.form.get("status", ""))
+    try:
+        bed = set_status(bed_id, request.form.get("status", ""))
+    except ValueError as err:
+        return str(err), 400
+    if bed is None:
+        return "bed not found", 404
     return redirect(url_for("index", ward=request.form.get("ward") or None,
                             status=request.form.get("filter_status") or None))
 
@@ -171,6 +176,13 @@ def api_set_status(bed_id):
 
 
 # ---------- Health and metrics ----------
+
+@app.get("/livez")
+def livez():
+    """Liveness: answers as long as this process can serve requests. It never touches
+    the database, so a database outage cannot make Kubernetes restart the app."""
+    return jsonify(status="ok")
+
 
 @app.get("/health")
 def health():
