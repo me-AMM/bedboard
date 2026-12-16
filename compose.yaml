@@ -1,0 +1,42 @@
+# Stage 2: two containers on one Docker network.
+# Settings and the password come from .env (not committed).
+name: bedboard
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: db
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql   # PostgreSQL 18 image keeps its data under here
+    networks: [bed-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    image: bedboard-app:1.0
+    build: .
+    container_name: app
+    env_file: .env
+    environment:
+      DB_HOST: db          # the db container's name on bed-net
+    ports:
+      - "8081:5000"        # host 8081 (8080 is the VM)
+    networks: [bed-net]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+networks:
+  bed-net:
+
+volumes:
+  pgdata:

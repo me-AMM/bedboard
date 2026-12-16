@@ -25,6 +25,6 @@ Synthetic data only: no real patient information.
 ## Status
 
 - [x] Stage 1: virtual machine
-- [ ] Stage 2: containers
+- [x] Stage 2: containers (`docs/stage2-containers.md`)
 - [ ] Stage 3: Kubernetes
 - [ ] Stage 4: hybrid

@@ -1,5 +1,6 @@
 """Load synthetic wards and beds. Safe to run more than once: it only seeds an empty database."""
 import random
+import time
 
 from app import db, init_db
 
@@ -12,8 +13,20 @@ WARDS = {
 }  # 60 beds in total
 
 
+def wait_for_db(seconds=60):
+    """Containers and Pods can start before the database is ready, so retry."""
+    for _ in range(seconds):
+        try:
+            init_db()
+            return
+        except Exception as err:
+            print(f"Waiting for database: {err}")
+            time.sleep(1)
+    raise SystemExit("Database not reachable, giving up.")
+
+
 def main():
-    init_db()
+    wait_for_db()
     random.seed(42)  # same data every time
     with db() as conn:
         if conn.execute("SELECT COUNT(*) AS n FROM wards").fetchone()["n"]:
