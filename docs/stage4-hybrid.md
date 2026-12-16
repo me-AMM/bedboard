@@ -12,6 +12,10 @@ The cluster reaches the database by the VM's host-only IP, `192.168.167.128`, po
 
 Design choice: the brief's "accepted alternative" is used. The minikube cluster runs inside the VM (Docker driver), so the "VM IP" is the VM's own host-only address. This needs the TA's agreement in Week 11.
 
+![Hybrid architecture](hybrid-architecture.png)
+
+Screenshots of every stage are in `docs/screenshots/`.
+
 ```text
  Host browser ──► VM :8082 (Nginx) ──► minikube NodePort 30080 ──► app Pods x2
                                                                      │

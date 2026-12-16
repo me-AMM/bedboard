@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" font-family="Segoe UI, Arial, Helvetica, sans-serif" xmlns:c2pa="http://c2pa.org/manifest">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#3b4252"/>
+    </marker>
+    <marker id="arrDb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#5a3e9b"/>
+    </marker>
+  </defs>
+
+  <rect width="1200" height="780" fill="#ffffff"/>
+
+  <!-- Title -->
+  <text x="40" y="44" font-size="24" font-weight="700" fill="#1d2530">Stage 4 hybrid: app on Kubernetes, data on the VM</text>
+  <text x="40" y="70" font-size="14" fill="#5b6470">Bed Board · CET322 One Service, Four Ways · all parts run on one Ubuntu Server VM</text>
+
+  <!-- Laptop -->
+  <rect x="40" y="110" width="210" height="170" rx="10" fill="#f4f6f8" stroke="#8a929c" stroke-width="1.5"/>
+  <text x="145" y="138" font-size="15" font-weight="700" fill="#1d2530" text-anchor="middle">Team laptop</text>
+  <text x="145" y="157" font-size="12" fill="#5b6470" text-anchor="middle">Windows · browser</text>
+  <text x="58" y="192" font-size="12" fill="#1d2530">Hybrid / Kubernetes:</text>
+  <text x="58" y="209" font-size="12" fill="#12606b" font-family="Consolas, monospace">192.168.167.128:8082</text>
+  <text x="58" y="240" font-size="12" fill="#1d2530">Stage 1 app (same data):</text>
+  <text x="58" y="257" font-size="12" fill="#12606b" font-family="Consolas, monospace">localhost:8080</text>
+
+  <!-- Legend -->
+  <text x="40" y="598" font-size="13" font-weight="700" fill="#1d2530">Technique</text>
+  <rect x="40" y="610" width="18" height="14" rx="3" fill="#ece7f7" stroke="#5a3e9b" stroke-width="1.5"/>
+  <text x="66" y="622" font-size="12" fill="#1d2530">Virtual machine</text>
+  <rect x="40" y="634" width="18" height="14" rx="3" fill="#e3f3f4" stroke="#12808a" stroke-width="1.5"/>
+  <text x="66" y="646" font-size="12" fill="#1d2530">Containers (Docker)</text>
+  <rect x="40" y="658" width="18" height="14" rx="3" fill="#fdeee7" stroke="#d9603b" stroke-width="1.5"/>
+  <text x="66" y="670" font-size="12" fill="#1d2530">Kubernetes (minikube)</text>
+  <line x1="40" y1="692" x2="58" y2="692" stroke="#5a3e9b" stroke-width="2.5"/>
+  <text x="66" y="696" font-size="12" fill="#1d2530">Database traffic</text>
+  <line x1="40" y1="714" x2="58" y2="714" stroke="#3b4252" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="66" y="718" font-size="12" fill="#1d2530">Configuration</text>
+
+  <!-- VM -->
+  <rect x="290" y="96" width="880" height="650" rx="14" fill="#f7f4fc" stroke="#5a3e9b" stroke-width="2.5"/>
+  <text x="312" y="124" font-size="17" font-weight="700" fill="#3d2a6e">Ubuntu Server 26.04 VM (VMware)</text>
+  <text x="312" y="144" font-size="12.5" fill="#5b6470">host-only IP 192.168.167.128 · 8 vCPU · 6 GB RAM</text>
+
+  <!-- Nginx -->
+  <rect x="312" y="168" width="250" height="104" rx="10" fill="#ffffff" stroke="#5a3e9b" stroke-width="1.5"/>
+  <text x="437" y="194" font-size="15" font-weight="700" fill="#1d2530" text-anchor="middle">Nginx</text>
+  <text x="330" y="220" font-size="12" fill="#1d2530">:8082 → 192.168.49.2:30080</text>
+  <text x="330" y="238" font-size="12" fill="#1d2530">:80 → Stage 1 app</text>
+  <text x="330" y="258" font-size="11.5" fill="#5b6470">reverse proxy, entry point</text>
+
+  <!-- Stage 1 app -->
+  <rect x="312" y="330" width="250" height="88" rx="10" fill="#ffffff" stroke="#5a3e9b" stroke-width="1.5"/>
+  <text x="437" y="356" font-size="15" font-weight="700" fill="#1d2530" text-anchor="middle">Stage 1 app (Gunicorn)</text>
+  <text x="437" y="378" font-size="12" fill="#1d2530" text-anchor="middle">systemd service, 127.0.0.1:5000</text>
+  <text x="437" y="398" font-size="11.5" fill="#5b6470" text-anchor="middle">reads the same database</text>
+
+  <!-- PostgreSQL -->
+  <rect x="312" y="540" width="290" height="132" rx="10" fill="#ece7f7" stroke="#5a3e9b" stroke-width="2.5"/>
+  <text x="457" y="568" font-size="16" font-weight="700" fill="#1d2530" text-anchor="middle">PostgreSQL 18 on the VM</text>
+  <text x="330" y="594" font-size="12" fill="#1d2530">listens on 192.168.167.128:5432</text>
+  <text x="330" y="613" font-size="12" fill="#1d2530">data on the VM disk (wards, beds,</text>
+  <text x="330" y="630" font-size="12" fill="#1d2530">every status change)</text>
+  <text x="330" y="656" font-size="11.5" fill="#5b6470">stays put when Pods come and go</text>
+
+  <!-- Firewall note -->
+  <rect x="312" y="690" width="290" height="40" rx="8" fill="#fff7e0" stroke="#c99400" stroke-width="1.2"/>
+  <text x="457" y="707" font-size="11.5" fill="#6b4f00" text-anchor="middle">ufw + pg_hba.conf: port 5432 only from</text>
+  <text x="457" y="722" font-size="11.5" fill="#6b4f00" text-anchor="middle">the cluster network 192.168.49.0/24</text>
+
+  <!-- Docker Engine -->
+  <rect x="640" y="168" width="506" height="562" rx="12" fill="#e3f3f4" stroke="#12808a" stroke-width="2"/>
+  <text x="660" y="194" font-size="15" font-weight="700" fill="#0d5c63">Docker Engine</text>
+  <text x="1128" y="194" font-size="11.5" fill="#5b6470" text-anchor="end">builds and holds bedboard-app:1.1 (Stage 2)</text>
+
+  <!-- minikube node -->
+  <rect x="660" y="210" width="466" height="500" rx="12" fill="#fdeee7" stroke="#d9603b" stroke-width="2"/>
+  <text x="680" y="236" font-size="15" font-weight="700" fill="#9c3d1d">minikube node 192.168.49.2</text>
+  <text x="1108" y="236" font-size="11.5" fill="#5b6470" text-anchor="end">Kubernetes v1.37 · namespace bedboard</text>
+
+  <!-- Service -->
+  <rect x="690" y="256" width="406" height="58" rx="10" fill="#ffffff" stroke="#d9603b" stroke-width="1.5"/>
+  <text x="893" y="281" font-size="15" font-weight="700" fill="#1d2530" text-anchor="middle">Service bedboard · NodePort 30080</text>
+  <text x="893" y="300" font-size="11.5" fill="#5b6470" text-anchor="middle">one stable address, spreads requests over the Pods</text>
+
+  <!-- Deployment -->
+  <rect x="690" y="340" width="406" height="210" rx="10" fill="none" stroke="#d9603b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="708" y="532" font-size="14" font-weight="700" fill="#1d2530">Deployment bedboard</text>
+  <text x="1080" y="532" font-size="11.5" fill="#5b6470" text-anchor="end">2 replicas · scale to 4 with one command</text>
+
+  <rect x="712" y="356" width="172" height="136" rx="10" fill="#ffffff" stroke="#d9603b" stroke-width="1.5"/>
+  <text x="798" y="382" font-size="14" font-weight="700" fill="#1d2530" text-anchor="middle">Pod: app</text>
+  <text x="798" y="404" font-size="11.5" fill="#1d2530" text-anchor="middle">bedboard-app:1.1</text>
+  <text x="798" y="423" font-size="11.5" fill="#1d2530" text-anchor="middle">Flask + Gunicorn</text>
+  <text x="798" y="448" font-size="11" fill="#5b6470" text-anchor="middle">stateless: no data</text>
+  <text x="798" y="465" font-size="11" fill="#5b6470" text-anchor="middle">on the Pod</text>
+
+  <rect x="902" y="356" width="172" height="136" rx="10" fill="#ffffff" stroke="#d9603b" stroke-width="1.5"/>
+  <text x="988" y="382" font-size="14" font-weight="700" fill="#1d2530" text-anchor="middle">Pod: app</text>
+  <text x="988" y="404" font-size="11.5" fill="#1d2530" text-anchor="middle">bedboard-app:1.1</text>
+  <text x="988" y="423" font-size="11.5" fill="#1d2530" text-anchor="middle">Flask + Gunicorn</text>
+  <text x="988" y="448" font-size="11" fill="#5b6470" text-anchor="middle">deleted Pod is replaced</text>
+  <text x="988" y="465" font-size="11" fill="#5b6470" text-anchor="middle">in about 4 s</text>
+
+  <!-- Secret + probes -->
+  <rect x="690" y="574" width="196" height="108" rx="10" fill="#ffffff" stroke="#d9603b" stroke-width="1.5"/>
+  <text x="788" y="600" font-size="14" font-weight="700" fill="#1d2530" text-anchor="middle">Secret bedboard-db</text>
+  <text x="788" y="622" font-size="11.5" fill="#1d2530" text-anchor="middle">DB name, user, password</text>
+  <text x="788" y="642" font-size="11.5" fill="#1d2530" text-anchor="middle">from .env, never in Git</text>
+  <text x="788" y="664" font-size="11" fill="#5b6470" text-anchor="middle">read by the Pods</text>
+
+  <rect x="900" y="574" width="196" height="108" rx="10" fill="#ffffff" stroke="#d9603b" stroke-width="1.5"/>
+  <text x="998" y="600" font-size="14" font-weight="700" fill="#1d2530" text-anchor="middle">Health probes</text>
+  <text x="998" y="622" font-size="11.5" fill="#1d2530" text-anchor="middle">readiness: /health</text>
+  <text x="998" y="642" font-size="11.5" fill="#1d2530" text-anchor="middle">liveness: /metrics</text>
+  <text x="998" y="664" font-size="11" fill="#5b6470" text-anchor="middle">DB down: Pods leave the Service</text>
+
+  <!-- Arrows: laptop -> Nginx -->
+  <path d="M250 200 H310" stroke="#3b4252" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+  <!-- Nginx -> Service -->
+  <path d="M562 220 H600 V285 H688" stroke="#3b4252" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+  <!-- Nginx -> Stage 1 app -->
+  <path d="M437 272 V328" stroke="#3b4252" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+  <!-- Service -> Pods -->
+  <path d="M798 314 V354" stroke="#3b4252" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+  <path d="M988 314 V354" stroke="#3b4252" stroke-width="1.6" fill="none" marker-end="url(#arr)"/>
+  <!-- Secret -> Deployment (config) -->
+  <path d="M788 572 V552" stroke="#3b4252" stroke-width="1.3" fill="none" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+  <!-- Pods -> PostgreSQL (DB traffic) -->
+  <path d="M712 430 H624 V606 H604" stroke="#5a3e9b" stroke-width="2.5" fill="none" marker-end="url(#arrDb)"/>
+  <rect x="482" y="476" width="138" height="40" rx="6" fill="#ffffff" stroke="#5a3e9b" stroke-width="1"/>
+  <text x="551" y="492" font-size="11" fill="#3d2a6e" text-anchor="middle" font-weight="700">DB_HOST =</text>
+  <text x="551" y="508" font-size="11" fill="#3d2a6e" text-anchor="middle">192.168.167.128:5432</text>
+  <!-- Stage 1 app -> PostgreSQL -->
+  <path d="M437 418 V538" stroke="#5a3e9b" stroke-width="2.5" fill="none" marker-end="url(#arrDb)"/>
+  <text x="446" y="452" font-size="11" fill="#3d2a6e">localhost:5432</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTphNmUyYjMzNi01NmVlLTRjMDktODgzMy01ZTUzYWJhMDFlMGUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaDZTThLYbvRurm5byE6wFzoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDpiNWQ5MzkwYS0zYWM5LTQzMzItOWNlNi0xMjMxZWQyMjJkMTRscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoDx2DTa0EIX0PrqZo0XqUbgAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggvVrOjaIZjSgTf9WQ/45yrTXrKTMTZ8gMmXnjVo653b+kZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaL9IqCmonF5LDGaRdvk2zBMAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIKkyVHTxvWCaAsOR87XBn1qdzgcjO3A/Om5VT90k0Im3ZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GShDZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmE2ZTJiMzM2LTU2ZWUtNGMwOS04ODMzLTVlNTNhYmEwMWUwZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmUxNmVlNDg1LWVlZGQtNDVkZS1iZmNlLTMzYjJhNWE5ZjQxN3JjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCC9Ws6NohmNKBN/1ZD/jnKtNespMxNnyAyZeeNWjrndv6JjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggvxhZE6yzqi6QI+ZGtd6bSGeBx79BXg3hCVEypm+DnWqiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggy9Yo2uYcpMJVJirZTqok55QB9wMZNocLM/0PI7wngyl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMtpSysfgo8bBLKwekopY0ckD9usvWcS6o4tktP32kKhvPuxpZj4h5Sroocn3Q6EtE8UjFVKJSDrkOW8BvV43Ow=</c2pa:manifest></metadata></svg>
