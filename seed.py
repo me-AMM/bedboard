@@ -29,6 +29,7 @@ def main():
     wait_for_db()
     random.seed(42)  # same data every time
     with db() as conn:
+        conn.execute("SELECT pg_advisory_xact_lock(4243)")  # only one replica seeds
         if conn.execute("SELECT COUNT(*) AS n FROM wards").fetchone()["n"]:
             print("Database already seeded, nothing to do.")
             return

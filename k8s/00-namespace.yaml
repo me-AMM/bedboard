@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: bedboard
+# The database password is NOT in this repo. Create the Secret from .env:
+#   kubectl -n bedboard create secret generic bedboard-db --from-env-file=.env

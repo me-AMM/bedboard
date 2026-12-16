@@ -54,6 +54,8 @@ CREATE TABLE IF NOT EXISTS bed_events (
 
 def init_db():
     with db() as conn:
+        # Several replicas may start together: one lock so only one creates tables at a time.
+        conn.execute("SELECT pg_advisory_xact_lock(4242)")
         conn.execute(SCHEMA)
 
 
