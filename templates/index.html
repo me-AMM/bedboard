@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bed Board</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2530; }
+  header { background: #12606b; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: baseline; }
+  header h1 { margin: 0; font-size: 22px; }
+  header small { opacity: .8; }
+  main { padding: 20px 24px; max-width: 1100px; margin: auto; }
+  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  .card { background: #fff; border-radius: 8px; padding: 12px 16px; min-width: 150px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .card b { font-size: 24px; display: block; }
+  .card.total { background: #12606b; color: #fff; }
+  form.filters { margin-bottom: 16px; display: flex; gap: 8px; align-items: center; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
+  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e5e8eb; font-size: 14px; }
+  th { background: #eef1f4; }
+  .pill { padding: 2px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .Free { background: #d9f2e3; color: #1b6b3a; }
+  .Occupied { background: #fbe0e0; color: #9b1c1c; }
+  .Cleaning { background: #fdf1d3; color: #8a5a00; }
+  td form { display: inline; }
+  select, button { font: inherit; padding: 3px 6px; }
+  footer { text-align: center; color: #667; font-size: 12px; padding: 16px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Bed Board</h1>
+  <small>Synthetic data only &middot; served by {{ host }}</small>
+</header>
+<main>
+  <div class="cards">
+    <div class="card total"><b>{{ total_free }} / {{ total_beds }}</b>free beds, whole hospital</div>
+    {% for s in summary %}
+    <div class="card"><b>{{ s.free }}</b>{{ s.ward }} free of {{ s.total }}
+      <br><small>{{ s.occupied }} occupied &middot; {{ s.cleaning }} cleaning</small></div>
+    {% endfor %}
+  </div>
+
+  <form class="filters" method="get">
+    <label>Ward
+      <select name="ward"><option value="">All</option>
+        {% for w in wards %}<option {% if w == ward %}selected{% endif %}>{{ w }}</option>{% endfor %}
+      </select></label>
+    <label>Status
+      <select name="status"><option value="">All</option>
+        {% for st in statuses %}<option {% if st == status %}selected{% endif %}>{{ st }}</option>{% endfor %}
+      </select></label>
+    <button type="submit">Filter</button>
+  </form>
+
+  <table>
+    <tr><th>Ward</th><th>Bed</th><th>Status</th><th>Last change</th><th>Set status</th></tr>
+    {% for b in beds %}
+    <tr>
+      <td>{{ b.ward }}</td>
+      <td>{{ b.label }}</td>
+      <td><span class="pill {{ b.status }}">{{ b.status }}</span></td>
+      <td>{{ b.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>
+        <form method="post" action="/beds/{{ b.id }}/status">
+          <input type="hidden" name="ward" value="{{ ward or '' }}">
+          <input type="hidden" name="filter_status" value="{{ status or '' }}">
+          <select name="status">
+            {% for st in statuses %}<option {% if st == b.status %}selected{% endif %}>{{ st }}</option>{% endfor %}
+          </select>
+          <button type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5">No beds match this filter.</td></tr>
+    {% endfor %}
+  </table>
+</main>
+<footer>CET322 &middot; One Service, Four Ways &middot; Bed Board</footer>
+</body>
+</html>

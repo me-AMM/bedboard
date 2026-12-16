@@ -1,0 +1,16 @@
+[Unit]
+Description=Bed Board (Gunicorn)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=way1
+Group=www-data
+WorkingDirectory=/home/way1/bedboard
+EnvironmentFile=/home/way1/bedboard/.env
+ExecStart=/home/way1/bedboard/venv/bin/gunicorn --workers 2 --bind 127.0.0.1:5000 app:app
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
