@@ -29,7 +29,7 @@ Stages 3 and 4 share the cluster and port 8082; `docs/stage4-hybrid.md` shows ho
 | `app.py`, `seed.py`, `templates/` | The app, seed data (5 wards, 60 beds) and web page |
 | `Dockerfile`, `docker-entrypoint.sh`, `compose.yaml` | Stage 2 image and containers |
 | `k8s/` | Stage 3 manifests; `k8s/hybrid/` for Stage 4 |
-| `deploy/vm/` | VM setup, systemd unit, Nginx configs, Stage 4 database access |
+| `deploy/vm/` | VM setup, systemd units, Nginx configs, fixed IPs, minikube start at boot, Stage 4 database access, nightly backups and restore test |
 | `deploy/docker/`, `deploy/k8s/` | Test and measurement scripts |
 | `.env.example` | Settings template; copy to `.env` (never committed) |
 

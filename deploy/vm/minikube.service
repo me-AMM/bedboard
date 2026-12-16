@@ -1,0 +1,18 @@
+[Unit]
+Description=minikube cluster for Bed Board (Stages 3 and 4)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+# Type=exec + RemainAfterExit: boot does not wait for the minute minikube takes to start
+Type=exec
+RemainAfterExit=yes
+User=way1
+Environment=HOME=/home/way1
+ExecStart=/usr/local/bin/minikube start
+ExecStop=/usr/local/bin/minikube stop
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target

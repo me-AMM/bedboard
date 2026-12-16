@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Stage 4: switch the cluster to the hybrid design and test it. Run on the VM: bash deploy/k8s/hybrid.sh
 set -uo pipefail
-cd "$(dirname "$0")/../.."
+cd "$(dirname "$0")/../.." || exit 1
 NS="-n bedboard"
 URL="http://$(minikube ip):30080"
 now() { date +%s.%N; }
@@ -13,7 +13,9 @@ echo "== 1. Open PostgreSQL on the VM to the cluster network only"
 bash deploy/vm/hybrid-db.sh
 
 echo "== 2. Retire the in-cluster database, point the app at the VM"
-kubectl delete -f k8s/10-postgres.yaml --ignore-not-found >/dev/null
+# Delete only the database Deployment and Service. The PVC stays, so the Stage 3 data
+# is still there when you switch back (kubectl apply -f k8s/10-postgres.yaml -f k8s/20-app.yaml).
+kubectl $NS delete deployment/db service/db --ignore-not-found >/dev/null
 T0=$(now)
 kubectl apply -f k8s/hybrid/app-hybrid.yaml >/dev/null
 kubectl $NS rollout status deploy/bedboard --timeout=180s >/dev/null
@@ -48,5 +50,9 @@ echo "service back $(since $T0) s after PostgreSQL started"
 echo "== 7. Memory when idle"
 sleep 10
 for n in app; do minikube ssh -- sudo crictl stats --label io.kubernetes.container.name=$n 2>/dev/null | tail -n +2 | awk '{print "app Pod:", $4}'; done
-echo "PostgreSQL on VM: $(ps -C postgres -o rss= | awk '{s+=$1} END {printf "%.0f MB", s/1024}')"
+# cgroup of the PostgreSQL service, like deploy/vm/measure.sh (ps would also count the
+# PostgreSQL processes of the Stage 2 container on this VM)
+PGSVC="postgresql@$(ls /etc/postgresql | sort -V | tail -1)-main.service"
+CG=/sys/fs/cgroup$(systemctl show -p ControlGroup --value "$PGSVC")
+echo "PostgreSQL on VM: $(( ($(cat "$CG/memory.current") - $(awk '$1=="inactive_file" {print $2}' "$CG/memory.stat")) / 1048576 )) MB"
 echo "minikube node: $(docker stats --no-stream --format '{{.MemUsage}}' minikube)"

@@ -4,7 +4,7 @@ name: bedboard
 
 services:
   db:
-    image: postgres:18-alpine
+    image: postgres:18-alpine@sha256:5a7b763f3942d5a6fb42d1d966db8b86de69dfb6ebe7a95670231bc110622a9d
     container_name: db
     environment:
       POSTGRES_DB: ${DB_NAME}
@@ -28,7 +28,9 @@ services:
     environment:
       DB_HOST: db          # the db container's name on bed-net
     ports:
-      - "8081:5000"        # host 8081 (8080 is the VM)
+      # VM port 8081 (8080 is the VM model), on the host-only IP only. Docker's published
+      # ports bypass ufw, so binding to one address is what keeps 8081 off the NAT network.
+      - "${HOST_IP:-192.168.167.128}:8081:5000"
     networks: [bed-net]
     depends_on:
       db:

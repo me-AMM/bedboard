@@ -1,0 +1,19 @@
+# Bed Board VM: fixed addresses so the 8080 forward (NAT) and 192.168.167.128 (host-only)
+# never change after a reboot or a DHCP renewal. Install on the VM as
+# /etc/netplan/60-bedboard-static.yaml (mode 600), then: sudo netplan apply
+# Use the addresses your VM has now (ip -br a), and the NAT gateway from: ip route
+network:
+  version: 2
+  ethernets:
+    ens33:            # NAT adapter: VMware forwards host port 8080 to this address
+      dhcp4: false
+      addresses: [192.168.96.139/24]
+      routes:
+        - to: default
+          via: 192.168.96.2
+      nameservers:
+        addresses: [192.168.96.2]
+    ens37:            # host-only adapter: Stages 2 to 4 and the hybrid's DB_HOST
+      dhcp4: false
+      dhcp6: false
+      addresses: [192.168.167.128/24]

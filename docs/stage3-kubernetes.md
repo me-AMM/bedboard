@@ -15,8 +15,9 @@ Probes: readiness on `/health` (no traffic until the app and database answer), l
 
 ```bash
 sudo snap install kubectl --classic --channel=1.36/stable
-curl -LO https://storage.googleapis.com/minikube/releases/latest/minikube-linux-amd64 && sudo install minikube-linux-amd64 /usr/local/bin/minikube
+curl -LO https://storage.googleapis.com/minikube/releases/v1.39.0/minikube-linux-amd64 && sudo install minikube-linux-amd64 /usr/local/bin/minikube
 bash deploy/k8s-vm-start.sh    # fetches the preload with 8 connections, then minikube start
+bash deploy/vm/k8s-autostart.sh  # systemd unit: minikube starts at boot, stops cleanly at shutdown
 ```
 
 ## Deploy
@@ -28,7 +29,13 @@ kubectl -n bedboard create secret generic bedboard-db --from-env-file=.env
 kubectl apply -f k8s/10-postgres.yaml -f k8s/20-app.yaml
 ```
 
-The NodePort is only reachable inside the VM, so Nginx on the VM forwards port 8082 to it (`deploy/vm/nginx-k8s.conf`). From the host: http://192.168.167.128:8082.
+The NodePort is only reachable inside the VM, so Nginx on the VM forwards port 8082 to it (`deploy/vm/nginx-k8s.conf`). Install that and open 8082 in ufw:
+
+```bash
+bash deploy/vm/k8s-proxy.sh
+```
+
+From the host: http://192.168.167.128:8082.
 
 ## Demo commands
 
@@ -48,7 +55,7 @@ kubectl -n bedboard scale deploy/bedboard --replicas=4 # scaling with one comman
 
 | Measure | Kubernetes result |
 | --- | --- |
-| Time to start the service | Fresh deploy (incl. pulling PostgreSQL): 58 s. Rolling restart of the app: 7.8 s with no downtime. First cluster start: several minutes (one-time downloads) |
+| Time to start the service | Fresh deploy (incl. pulling PostgreSQL, measured by hand): 58 s. Deploy with the images already in the cluster (`measure.sh`): 5.0 s. Rolling restart of the app: 7.8 s with no downtime. First cluster start: several minutes (one-time downloads) |
 | Disk space used | Images in the cluster (compressed): app 50 MB, PostgreSQL 123 MB. PVC data 63 MB. minikube base image 1.89 GB |
 | Memory used when idle | App Pods 79 MB each, PostgreSQL 27 MB. The cluster node itself (control plane included): about 1 GB |
 | Behaviour when the app is stopped | Scaled to 0: no answer. A deleted or crashed Pod is replaced automatically; back to 2 Pods in 4.0 s |

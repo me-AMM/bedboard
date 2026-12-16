@@ -1,0 +1,9 @@
+[Unit]
+Description=Back up the Bed Board database (pg_dump)
+Requires=postgresql.service
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/usr/local/sbin/bedboard-backup

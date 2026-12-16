@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Stage 2 measurements, run on the VM from the project folder: bash deploy/docker/measure.sh
 set -uo pipefail
-cd "$(dirname "$0")/../.."
-URL=http://127.0.0.1:8081
+cd "$(dirname "$0")/../.." || exit 1
+URL=http://${HOST_IP:-192.168.167.128}:8081   # compose publishes 8081 on the host-only IP only
 wait_healthy() { local t0=$(date +%s.%N); until curl -fsS -o /dev/null "$URL/health" 2>/dev/null; do sleep 0.1; done; echo "$(date +%s.%N) - $t0" | bc; }
 patch_bed() { curl -fsS -X PATCH -H 'Content-Type: application/json' -d "{\"status\":\"$2\"}" "$URL/api/beds/$1" | python3 -c 'import sys,json; print(json.load(sys.stdin)["status"])'; }
 bed_status() { curl -fsS "$URL/api/beds" | python3 -c "import sys,json; print([b['status'] for b in json.load(sys.stdin) if b['id']==$1][0])"; }

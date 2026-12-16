@@ -33,7 +33,7 @@ set -a; . ./.env; set +a
 docker run -d --name db --network bed-net -e POSTGRES_DB=$DB_NAME -e POSTGRES_USER=$DB_USER \
   -e POSTGRES_PASSWORD=$DB_PASSWORD -v pgdata:/var/lib/postgresql postgres:18-alpine
 docker build -t bedboard-app:1.1 .
-docker run -d --name app --network bed-net --env-file .env -e DB_HOST=db -p 8081:5000 bedboard-app:1.1
+docker run -d --name app --network bed-net --env-file .env -e DB_HOST=db -p 192.168.167.128:8081:5000 bedboard-app:1.1
 ```
 
 ## Measurements (`bash deploy/docker/measure.sh` on the VM)
@@ -54,4 +54,5 @@ Data check: bed 2 set to Cleaning, then `docker compose down` and `up -d`: bed 2
 
 - PostgreSQL 18 images keep data under `/var/lib/postgresql`, so the volume is mounted there, not at `.../data`.
 - The password is only in `.env`, which `.gitignore` and `.dockerignore` both exclude.
-- Docker publishes port 8081 directly, around ufw. Acceptable for this lab VM on a host-only network.
+- Docker's published ports bypass ufw, so port 8081 is published on the host-only IP only (`192.168.167.128:8081`). It is not reachable on the VM's NAT address. Set `HOST_IP` if your host-only IP is different.
+- Both images are pinned by digest (`Dockerfile`, `compose.yaml`) and `requirements.txt` pins exact versions, so a rebuild gives the same packages.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stage 3 tests and measurements, run on the VM: bash deploy/k8s/measure.sh
 set -uo pipefail
+cd "$(dirname "$0")/../.." || exit 1
 NS="-n bedboard"
 URL="http://$(minikube ip):30080"
 now() { date +%s.%N; }
@@ -12,6 +13,18 @@ ready() { kubectl $NS get deploy bedboard -o jsonpath='{.status.readyReplicas}';
 # Poll the Service in the background and count failed requests during each test
 probe_start() { rm -f /tmp/probe; ( while true; do curl -s -o /dev/null -w '%{http_code}\n' --max-time 1 "$URL/health" >> /tmp/probe; sleep 0.2; done ) & PROBE=$!; }
 probe_stop() { kill $PROBE 2>/dev/null; wait $PROBE 2>/dev/null; echo "requests during test: $(wc -l < /tmp/probe), failed: $(grep -vc '^200$' /tmp/probe)"; }
+
+# Stage 3 only: in hybrid mode the steps below would switch the cluster back to Stage 3
+DBHOST=$(kubectl $NS get deploy bedboard -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name=="DB_HOST")].value}' 2>/dev/null)
+[ "$DBHOST" = "db" ] || { echo "Cluster is not in Stage 3 mode (DB_HOST=$DBHOST). Switch first: kubectl apply -f k8s/10-postgres.yaml -f k8s/20-app.yaml"; exit 1; }
+
+echo "== Time to deploy (delete both Deployments, apply again; images already in the cluster, PVC kept)"
+kubectl $NS delete deployment/bedboard deployment/db --wait=true >/dev/null
+kubectl $NS wait --for=delete pod -l 'app in (bedboard,db)' --timeout=120s >/dev/null 2>&1
+T0=$(now)
+kubectl apply -f k8s/10-postgres.yaml -f k8s/20-app.yaml >/dev/null
+until [ "$(ready)" = "2" ] && curl -fsS -o /dev/null --max-time 2 "$URL/health" 2>/dev/null; do sleep 0.2; done
+echo "deploy to 2 ready Pods and a healthy service: $(since $T0) s"
 
 echo "== Self-healing: delete one app Pod"
 kubectl $NS get pods -l app=bedboard --no-headers | awk '{print "before:", $1}'
