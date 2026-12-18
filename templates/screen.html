@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Ward screen - Bed Board{% endblock %}
+{% block body_attrs %} class="screen-mode" data-poll="{{ url_for('api_board_version') }}" data-version="{{ version }}" data-poll-seconds="{{ poll_seconds }}" data-now="{{ server_now }}"{% endblock %}
+{% block main_class %} main-screen{% endblock %}
+{% block topbar %}
+<header class="screen-bar">
+  <span class="brand"><span class="brand-mark">{{ ui.icon('bed', 18) }}</span><span class="brand-name">Bed Board</span></span>
+  <div class="screen-total" data-swap="total"><strong>{{ total_free }}</strong> free of {{ total_beds }} beds</div>
+  <p class="live" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span data-live-text>Updated {{ now }}</span></p>
+  <span class="screen-clock" data-clock>{{ now }}</span>
+  <div class="screen-actions">
+    <button type="button" class="icon-btn" data-alerts hidden aria-pressed="false" title="Full-ward alerts">{{ ui.icon('bell', 18) }}<span class="sr-only">Full-ward alerts</span></button>
+    <button type="button" class="icon-btn" data-fullscreen hidden title="Full screen">{{ ui.icon('expand', 18) }}<span class="sr-only">Full screen</span></button>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('index') }}">Exit</a>
+  </div>
+</header>
+{% endblock %}
+{% block content %}
+  {% if wards %}
+  <div class="screen-grid">
+    {% for w in wards %}
+    <section class="screen-ward level-{{ w.level }}" data-ward="{{ w.ward }}" data-free="{{ w.free }}" aria-labelledby="sw-{{ loop.index }}">
+      <header class="screen-ward-head">
+        <h2 id="sw-{{ loop.index }}">{{ w.ward }}</h2>
+        {% if w.level == 'full' %}<span class="tag tag-danger">Full</span>{% elif w.level == 'near' %}<span class="tag tag-danger">Almost full</span>{% endif %}
+        <span class="screen-free"><strong>{{ w.free }}</strong> / {{ w.total }} free</span>
+      </header>
+      {{ ui.stack(w.free, w.occupied, w.cleaning, w.ward) }}
+      <ul class="tiles">
+        {% for b in w.beds %}
+        <li class="tile tile-{{ b.status|lower }}{{ ' tile-late' if b.overdue }}" data-bed="{{ b.id }}" data-v="{{ b.version }}" data-name="{{ b.label }}" data-status="{{ b.status }}">
+          <a href="{{ url_for('bed_page', bed_id=b.id) }}">
+            <span class="tile-label">{{ b.label }}</span>
+            <span class="tile-status">{{ ui.icon({'Free': 'check', 'Occupied': 'user', 'Cleaning': 'spark'}[b.status], 14) }}{{ b.status }}</span>
+            <span class="tile-time{{ ' late' if b.overdue }}" data-since="{{ b.updated_at.timestamp()|int }}">{{ b.seconds_in_status|duration }}</span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card"><div class="empty"><span class="icon-circle">{{ ui.icon('bed', 24) }}</span><p class="empty-title">No beds on the board yet</p></div></div>
+  {% endif %}
+{% endblock %}
+{% block footer %}{% endblock %}

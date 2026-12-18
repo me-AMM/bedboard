@@ -13,6 +13,7 @@
 <body{% block body_attrs %}{% endblock %}>
 <a class="skip-link" href="#main">Skip to content</a>
 {{ ui.sprite() }}
+{% block topbar %}
 <header class="topbar">
   <div class="topbar-in">
     <a class="brand" href="{{ url_for('index') if user else url_for('login') }}">
@@ -23,6 +24,7 @@
     <nav class="nav" aria-label="Main">
       <a href="{{ url_for('index') }}"{% if ep in ('index', 'bed_page') %} aria-current="page"{% endif %}>Board</a>
       <a href="{{ url_for('history_page') }}"{% if ep in ('history_page', 'bed_history_page') %} aria-current="page"{% endif %}>Recent changes</a>
+      <a href="{{ url_for('ward_screen') }}">Ward screen</a>
       {% if is_admin %}
       <a href="{{ url_for('admin_users') }}"{% if ep and ep.startswith('admin_u') %} aria-current="page"{% endif %}>Users</a>
       <a href="{{ url_for('admin_beds') }}"{% if ep and (ep.startswith('admin_b') or ep.startswith('admin_w')) %} aria-current="page"{% endif %}>Beds &amp; wards</a>
@@ -52,6 +54,7 @@
           <p class="menu-user">{{ user.username }} <span class="role-tag role-{{ user.role }}">{{ user.role|capitalize }}</span></p>
           <a href="{{ url_for('index') }}">Board</a>
           <a href="{{ url_for('history_page') }}">Recent changes</a>
+          <a href="{{ url_for('ward_screen') }}">Ward screen</a>
           {% if is_admin %}
           <a href="{{ url_for('admin_users') }}">Users</a>
           <a href="{{ url_for('admin_beds') }}">Beds &amp; wards</a>
@@ -67,7 +70,8 @@
     </div>
   </div>
 </header>
-<main id="main" class="main{% block main_class %}{% endblock %}">
+{% endblock %}
+<main id="main" class="main{% block main_class %}{% endblock %}" data-swap="main">
 <div class="flash flash-error offline-banner" data-offline role="alert" hidden>
   {{ ui.icon('alert', 18) }}
   <span><strong data-offline-title>Live updates stopped.</strong>
@@ -81,11 +85,14 @@
 {% endfor %}
 {% block content %}{% endblock %}
 </main>
+<div class="toasts" data-toasts aria-live="polite"></div>
+{% block footer %}
 <footer class="footer">
   <div class="footer-in">
     <span>Bed Board &middot; CET322 One Service, Four Ways &middot; synthetic data only</span>
-    <span>Served by {{ host }}</span>
+    <span>Times in {{ tz_label }} &middot; served by {{ host }}</span>
   </div>
 </footer>
+{% endblock %}
 </body>
 </html>

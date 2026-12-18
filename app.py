@@ -12,7 +12,8 @@ import re
 import secrets
 import threading
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import psycopg
 from psycopg import OperationalError
@@ -33,9 +34,9 @@ NEXT_STATUS = {"Free": "Occupied", "Occupied": "Cleaning", "Cleaning": "Free"}
 NEAR_FULL_FREE_RATIO = 0.2
 # How often the bed list reloads itself when JavaScript is off (meta refresh).
 REFRESH_SECONDS = 30
-# With JavaScript on, pages ask /api/board/version this often (a 304 when nothing changed)
+# With JavaScript on, pages ask /api/board/version this often in seconds (a 304 when nothing changed)
 # and reload only when the board really changed. No long-lived connections.
-POLL_SECONDS = 15
+POLL_SECONDS = 5
 # Bed page: status changes per page of the timeline.
 BED_PAGE_SIZE = 20
 # Bed page: the "time in each status" panel looks back this many days.
@@ -45,6 +46,12 @@ CLEAN_WARN_MINUTES = max(1, int(os.environ.get("CLEAN_WARN_MINUTES", "60")))
 # Rules for the names an admin types when adding wards and beds.
 WARD_NAME_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{1,39}")
 BED_LABEL_RE = re.compile(r"[A-Z0-9][A-Z0-9._-]{0,19}")
+# Times on the pages are shown in the hospital's time zone (the database answers in UTC).
+APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "Africa/Cairo")
+try:
+    LOCAL_TZ = ZoneInfo(APP_TIMEZONE)
+except (ZoneInfoNotFoundError, ValueError):
+    LOCAL_TZ = timezone.utc
 STRUCTURE_LOCK = 4244  # one advisory lock for every change to the list of wards and beds
 # Database connections: each worker process keeps up to DB_POOL_MAX open and reuses them.
 DB_POOL_MAX = max(1, int(os.environ.get("DB_POOL_MAX", "4")))
@@ -820,9 +827,33 @@ def format_duration(seconds):
     return f"{days} d {hours} h"
 
 
+def local_time(moment):
+    """A database timestamp in the hospital's time zone (naive values are taken as UTC)."""
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(LOCAL_TZ)
+
+
 def format_when(moment):
-    """'18 Dec 2026, 00:12' for a timestamp, '' for none."""
-    return moment.strftime("%d %b %Y, %H:%M") if moment else ""
+    """'18 Dec 2026, 02:12' in local time, '' for none."""
+    return local_time(moment).strftime("%d %b %Y, %H:%M") if moment else ""
+
+
+def format_stamp(moment):
+    """'2026-12-18 02:12:05' in local time (history tables), '' for none."""
+    return local_time(moment).strftime("%Y-%m-%d %H:%M:%S") if moment else ""
+
+
+def format_day(moment):
+    return local_time(moment).strftime("%Y-%m-%d") if moment else ""
+
+
+def tz_label():
+    """'Cairo time (UTC+2)': shown in the footer so nobody wonders which clock the page uses."""
+    offset = datetime.now(LOCAL_TZ).utcoffset() or timedelta(0)
+    hours = int(offset.total_seconds() // 3600)
+    city = APP_TIMEZONE.split("/")[-1].replace("_", " ") if LOCAL_TZ is not timezone.utc else "UTC"
+    return f"{city} time (UTC{hours:+d})" if hours else f"{city} time (UTC)"
 
 
 def percent(part, whole):
@@ -832,6 +863,8 @@ def percent(part, whole):
 
 app.jinja_env.filters["duration"] = format_duration
 app.jinja_env.filters["when"] = format_when
+app.jinja_env.filters["stamp"] = format_stamp
+app.jinja_env.filters["day"] = format_day
 app.jinja_env.globals["percent"] = percent
 
 
@@ -917,7 +950,10 @@ def gate():
         if wants_json():
             reply = jsonify(error="login required")
             reply.status_code = 401
-            reply.headers["WWW-Authenticate"] = 'Basic realm="Bed Board"'
+            # Our own pages poll in the background: a Basic challenge would make the browser
+            # pop up its login dialog, so it is only sent to other clients (curl, scripts).
+            if request.headers.get("X-Requested-With") != "fetch":
+                reply.headers["WWW-Authenticate"] = 'Basic realm="Bed Board"'
             return reply
         target = request.full_path.rstrip("?") if request.method == "GET" else None
         return redirect(url_for("login", next=target))
@@ -959,6 +995,7 @@ def inject_globals():
         "poll_seconds": POLL_SECONDS,
         "clean_warn_minutes": CLEAN_WARN_MINUTES,
         "server_now": int(time.time()),
+        "tz_label": tz_label(),
     }
 
 
@@ -1236,9 +1273,25 @@ def index():
         notice=NOTICES.get(request.args.get("notice")),
         refresh_seconds=REFRESH_SECONDS,
         refresh_url=url_for("index", ward=ward, status=status, q=q),
-        now=time.strftime("%H:%M:%S"),
+        now=datetime.now(LOCAL_TZ).strftime("%H:%M:%S"),
         near_full_percent=round(NEAR_FULL_FREE_RATIO * 100),
     )
+
+
+@app.get("/screen")
+def ward_screen():
+    """Ward screen: every active bed as a big coloured tile, grouped by ward, for a TV or a
+    nurses' station display. Read-only for everyone; it updates itself like the board."""
+    beds = fetch_beds()
+    summary = fetch_summary()
+    wards = []
+    for s in summary:
+        s["beds"] = [b for b in beds if b["ward"] == s["ward"]]
+        wards.append(s)
+    return render_template("screen.html", wards=wards, version=board_version(),
+                           total_free=sum(s["free"] for s in summary),
+                           total_beds=sum(s["total"] for s in summary),
+                           now=datetime.now(LOCAL_TZ).strftime("%H:%M"))
 
 
 @app.post("/beds/<int:bed_id>/status")
@@ -1260,7 +1313,8 @@ def change_status_form(bed_id):
         return redirect(url_for("bed_page", bed_id=bed_id, notice=notice))
     return redirect(url_for("index", ward=request.form.get("ward") or None,
                             status=request.form.get("filter_status") or None,
-                            q=request.form.get("q") or None, notice=notice))
+                            q=request.form.get("q") or None, notice=notice,
+                            _anchor=f"bed-{bed_id}"))
 
 
 def history_view(bed=None):

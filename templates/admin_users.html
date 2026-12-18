@@ -30,7 +30,7 @@
           {% endif %}
         </td>
         <td data-label="Status">{% if u.active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-muted">Disabled</span>{% endif %}</td>
-        <td data-label="Created" class="muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+        <td data-label="Created" class="muted">{{ u.created_at|day }}</td>
         <td class="right cell-actions">
           <a class="btn btn-secondary btn-sm" href="{{ url_for('admin_user_confirm', user_id=u.id, action='password') }}">{{ ui.icon('lock', 14) }}Reset password&hellip;</a>
           {% if u.id != user.id %}

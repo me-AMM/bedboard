@@ -6,7 +6,7 @@ Synthetic data only: no real patient information.
 
 ## What it does
 
-- Shows every ward's beds as Free, Occupied or Cleaning, with free-bed counts, occupancy % and an "Almost full" / "Full" warning per ward (20% free or less / none free). Open pages check for changes every 15 seconds and reload only when the board changed (30-second reload without JavaScript).
+- Shows every ward's beds as Free, Occupied or Cleaning, with free-bed counts, occupancy % and an "Almost full" / "Full" warning per ward (20% free or less / none free). Open pages check for changes every 5 seconds and update in place only when the board changed (30-second reload without JavaScript).
 - Filter by ward and status, or search by bed label (for example `ICU-03`).
 - A bed moves one step round the cycle Free -> Occupied -> Cleaning -> Free and nothing else.
 - Every change is recorded with its time (`bed_events`) and can be read on the bed's History page (`/beds/<id>/history`) or on `/history` (recent changes, whole hospital).
@@ -16,16 +16,20 @@ Synthetic data only: no real patient information.
 - Each bed shows how long it has been in its status. A bed that has been Cleaning for 60 minutes or more (`CLEAN_WARN_MINUTES`) is highlighted, and its ward card says how many.
 - Admins add wards and beds, retire and restore beds, and delete a bed or ward that has no history (page `/admin/beds`). Only a Free bed can be retired; a retired bed is off the board and the counts but keeps its history.
 - The app keeps a small pool of database connections per worker (`DB_POOL_MAX`, default 4) instead of opening one for every query; `/metrics` shows the pool.
-- Tests: `tests/test_bedboard.py` and `tests/test_stage4.py`, 190 in total (need a PostgreSQL database whose name ends in `_test`; see the top of the files).
+- Tests: `tests/test_bedboard.py`, `tests/test_stage4.py` and `tests/test_demo.py`, 209 in total (need a PostgreSQL database whose name ends in `_test`; see the top of the files).
 - `/health` (checks the database; used for readiness), `/livez` (never touches the database; used for liveness) and `/metrics` (Prometheus text format).
 
-## Web interface (image 1.7 / 1.8)
+## Web interface (images 1.7 to 1.9.2)
 
 - One shared layout for every page: header and navigation, messages, footer. Light and dark theme (follows the device, or the toggle; the choice is kept in the `bb_theme` cookie and applied by the server, so the page never flashes).
 - Status colours with an icon and a label everywhere (Free, Occupied, Cleaning), readable contrast, visible keyboard focus. Works on a phone: no sideways scrolling at 375 px; tables turn into cards.
 - Dashboard (`/`): summary cards, "Almost full" wards and "Cleaning too long" beds, occupancy per ward as stacked bars (inline SVG), then one filter bar (ward + status + search) whose values stay in the URL, so a filtered view can be bookmarked and shared.
 - Bed page (`/beds/<id>`): state, the next step in the cycle (staff and admin), the full timeline from `bed_events` (old -> new status, who, when, how long each status lasted), 20 changes per page, and the time spent in each status over the last 7 days. `/history` pages with `?page=`.
-- Near-live updates without long-lived connections: pages poll `GET /api/board/version` every 15 s with `If-None-Match`, so an unchanged board costs a `304` with no body. Polling pauses while the tab is hidden and backs off when the server is busy. No SSE or WebSockets (each would hold one of the 4 gunicorn threads per Pod).
+- Near-live updates without long-lived connections: pages poll `GET /api/board/version` every 5 s with `If-None-Match`, so an unchanged board costs a `304` with no body. On a change the page fetches itself and swaps its content in place: no reload, the scroll position stays, and nothing changes while you are typing. "Mark ..." buttons save the same way. Polling pauses while the tab is hidden, backs off when the server is busy, and a tab that was signed out (for example by a login as another user in another tab) follows the new login by itself. No SSE or WebSockets (each would hold one of the 4 gunicorn threads per Pod).
+- Changes are easy to spot: changed beds glow for a few seconds and a toast says what changed ("ICU-03 is now Cleaning").
+- Ward screen (`/screen`): every active bed as a big coloured tile, grouped by ward, with a clock and a full-screen button: a nurses' station or TV display that updates itself. Read-only for every role.
+- Full-ward alert: when a ward runs out of free beds a red toast appears; with alerts switched on (bell button) there is also a sound and a browser notification.
+- Times are shown in the hospital's time zone (`APP_TIMEZONE`, default `Africa/Cairo`); the database answers in UTC. The footer says which clock the page uses.
 - Risky admin actions (disable a user, reset a password, retire or remove a bed, delete a ward) go through a confirmation page first. The server still checks everything; the pages work without JavaScript.
 - Friendly 403/404/405/500 pages that never touch the database, and empty states. When the database is down the app answers `503` with a "The database is unavailable" page that retries itself (the API returns `{"error": "database unavailable"}`), and an open board shows a red banner and greys out. When no Pod answers at all, Nginx serves a designed `503` page (`deploy/vm/bb-unavailable.html`).
 - No CDNs, web fonts or frameworks: one CSS file and one small JS file from `static/`. A Content-Security-Policy header allows only the app's own scripts and styles (no inline scripts or handlers). Jinja autoescaping stays on.
@@ -38,6 +42,8 @@ Screenshots (synthetic demo data):
 | ![Dashboard, light theme](docs/screenshots/stage4-ui-dashboard-light.png) | ![Dashboard, dark theme, read-only viewer](docs/screenshots/stage4-ui-dashboard-dark-viewer.png) |
 | **Bed page (staff)** | **Database unavailable** |
 | ![Bed page with timeline](docs/screenshots/stage4-ui-bed-page.png) | ![Database unavailable page](docs/screenshots/stage4-ui-database-unavailable.png) |
+| **Ward screen (TV mode) after a change** | **Board: changed row and toast** |
+| ![Ward screen with a full ward, change toasts and alert](docs/screenshots/stage4-ui-ward-screen.png) | ![Board with a highlighted changed row](docs/screenshots/stage4-ui-live-highlight.png) |
 
 Phone width (375 px): board, bed list, confirmation step and 404 page.
 
@@ -78,7 +84,7 @@ Stage 4 first shared Stage 3's cluster on that VM (port 8445). It now runs on it
 | Path | Purpose |
 | --- | --- |
 | `app.py`, `seed.py`, `templates/`, `static/` | The app, seed data (5 wards, 60 beds), pages, CSS/JS/icon |
-| `tests/` | Unit tests (190) |
+| `tests/` | Unit tests (209) |
 | `Dockerfile`, `docker-entrypoint.sh`, `compose.yaml` | Stage 2 image and containers |
 | `k8s/` | Stage 3 manifests; `k8s/hybrid/` for Stage 4 |
 | `deploy/vm/` | VM setup, systemd units, Nginx configs, fixed IPs, minikube start at boot, Stage 4 database access, nightly backups and restore test, Stage 4 DoS hardening (Nginx limits, nftables, fail2ban, `bedboard-dos` switch) and the Nginx 503 page |

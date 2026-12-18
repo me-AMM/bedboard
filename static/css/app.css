@@ -340,6 +340,65 @@ body.is-offline .live-dot { background: var(--occ-bar); }
                      50% { box-shadow: 0 0 0 5px transparent; } }
 }
 
+td[id^="bed-"] { scroll-margin-top: 90px; }
+form.is-busy button { opacity: .6; cursor: progress; }
+
+/* ---------- Toasts and change highlight ---------- */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; flex-direction: column; gap: 10px; max-width: min(420px, calc(100vw - 32px)); }
+.toast { padding: 12px 16px; border-radius: var(--radius); background: var(--text); color: var(--bg); font-weight: 550; font-size: 14px;
+         box-shadow: var(--shadow); }
+.toast-danger { background: var(--danger); color: var(--on-accent); }
+.toast-out { opacity: 0; transform: translateY(6px); transition: opacity .5s, transform .5s; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: toast-in .25s ease-out; }
+  @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .just-changed td, .tile.just-changed a { animation: glow 4s ease-out; }
+  @keyframes glow { 0%, 35% { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: inset 3px 0 0 var(--accent); }
+                    100% { background: transparent; box-shadow: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .just-changed td, .tile.just-changed a { background: color-mix(in srgb, var(--accent) 15%, var(--surface)); }
+}
+.head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+[data-alerts][aria-pressed="true"] { background: var(--accent-subtle); color: var(--accent); border-color: var(--accent); }
+
+/* ---------- Ward screen (TV / nurses' station) ---------- */
+.screen-mode { font-size: 16px; }
+.screen-bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+              padding: 12px 28px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.screen-total { font-size: 18px; color: var(--muted); }
+.screen-total strong { color: var(--text); font-size: 26px; margin-right: 4px; }
+.screen-clock { margin-left: auto; font-size: 30px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.screen-actions { display: flex; gap: 8px; align-items: center; }
+.main-screen { max-width: none; padding: 20px 28px 28px; }
+.screen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 20px; }
+.screen-ward { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+               padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.screen-ward.level-full { border-color: var(--occ-bar); box-shadow: 0 0 0 2px var(--occ-bar), var(--shadow); }
+.screen-ward-head { display: flex; align-items: center; gap: 10px; }
+.screen-ward-head h2 { font-size: 22px; }
+.screen-free { margin-left: auto; color: var(--muted); font-size: 15px; }
+.screen-free strong { color: var(--text); font-size: 28px; font-weight: 650; }
+.tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.tile a { display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 8px; border-radius: 8px; text-decoration: none;
+          border: 1px solid transparent; min-height: 78px; }
+.tile-label { font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+.tile-status { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 650; }
+.tile-time { font-size: 12px; margin-top: auto; opacity: .85; font-variant-numeric: tabular-nums; }
+.tile-free a { background: var(--free-bg); color: var(--free-fg); }
+.tile-occupied a { background: var(--occ-bg); color: var(--occ-fg); }
+.tile-cleaning a { background: var(--clean-bg); color: var(--clean-fg); }
+.tile-late a { border-color: var(--clean-bar); box-shadow: inset 0 0 0 1px var(--clean-bar); }
+.tile-late .tile-time { font-weight: 700; opacity: 1; }
+.tile a:hover { filter: brightness(.97); }
+.screen-mode .toasts { bottom: 28px; right: 28px; }
+@media (max-width: 700px) {
+  .screen-bar { padding: 10px 16px; gap: 12px; }
+  .screen-clock { font-size: 22px; }
+  .main-screen { padding: 16px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}
+
 /* ---------- Narrower screens ---------- */
 @media (max-width: 1100px) {
   .columns { grid-template-columns: minmax(0, 1fr); }

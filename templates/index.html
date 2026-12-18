@@ -13,11 +13,15 @@
       <h1>Bed board</h1>
       <p class="sub">Live bed status across {{ n_wards }} ward{{ '' if n_wards == 1 else 's' }}{% if not can_edit %} &middot; you have read-only access{% endif %}</p>
     </div>
-    <p class="live" aria-live="polite">
-      <span class="live-dot" aria-hidden="true"></span>
-      <span data-live-text>Updated {{ now }}</span>
-      <button type="button" class="btn btn-primary btn-sm" data-live-refresh hidden>New changes &middot; Refresh</button>
-    </p>
+    <div class="head-actions">
+      <p class="live" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span data-live-text>Updated {{ now }}</span>
+        <button type="button" class="btn btn-primary btn-sm" data-live-refresh hidden>New changes &middot; Refresh</button>
+      </p>
+      <button type="button" class="icon-btn" data-alerts hidden aria-pressed="false" title="Full-ward alerts">{{ ui.icon('bell', 18) }}<span class="sr-only">Full-ward alerts</span></button>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('ward_screen') }}">{{ ui.icon('screen', 16) }}Ward screen</a>
+    </div>
   </div>
 
   {% if notice %}<div class="flash flash-warn" role="alert">{{ ui.icon('info', 18) }}<span>{{ notice }}</span></div>{% endif %}
@@ -96,7 +100,7 @@
     {% if summary %}
     <ul class="wards">
       {% for s in summary %}
-      <li class="ward-row">
+      <li class="ward-row" data-ward="{{ s.ward }}" data-free="{{ s.free }}">
         <div class="ward-name">
           <a href="{{ url_for('index', ward=s.ward) }}">{{ s.ward }}</a>
           {% if s.level == 'full' %}<span class="tag tag-danger">Full</span>{% elif s.level == 'near' %}<span class="tag tag-danger">Almost full</span>{% endif %}
@@ -162,7 +166,7 @@
       <tbody>
       {% for b in beds %}
       <tr{% if b.overdue %} class="overdue"{% endif %}>
-        <td data-label="Bed"><a class="bed-link" href="{{ url_for('bed_page', bed_id=b.id) }}">{{ b.label }}</a></td>
+        <td data-label="Bed" id="bed-{{ b.id }}" data-bed="{{ b.id }}" data-v="{{ b.version }}" data-name="{{ b.label }}" data-status="{{ b.status }}"><a class="bed-link" href="{{ url_for('bed_page', bed_id=b.id) }}">{{ b.label }}</a></td>
         <td data-label="Ward">{{ b.ward }}</td>
         <td data-label="Status">{{ ui.badge(b.status, true) }}</td>
         <td data-label="In status">{% if b.overdue %}<span class="late" title="Cleaning for {{ clean_warn_minutes }} min or more">{{ ui.icon('clock', 14) }}<span data-since="{{ b.updated_at.timestamp()|int }}">{{ b.seconds_in_status|duration }}</span></span>{% else %}<span data-since="{{ b.updated_at.timestamp()|int }}">{{ b.seconds_in_status|duration }}</span>{% endif %}</td>

@@ -32,7 +32,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: bedboard-app:1.8
+          image: bedboard-app:1.9.2
           imagePullPolicy: IfNotPresent
           args: ["gunicorn", "--workers", "2", "--threads", "2", "--worker-class", "gthread",
                  "--bind", "0.0.0.0:5000", "--timeout", "30", "--graceful-timeout", "20",

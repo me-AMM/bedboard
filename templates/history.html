@@ -34,7 +34,7 @@
       <tbody>
       {% for e in events %}
       <tr>
-        <td data-label="When"><time datetime="{{ e.changed_at.isoformat() }}">{{ e.changed_at.strftime('%Y-%m-%d %H:%M:%S') }}</time></td>
+        <td data-label="When"><time datetime="{{ e.changed_at.isoformat() }}">{{ e.changed_at|stamp }}</time></td>
         {% if not bed %}<td data-label="Ward">{{ e.ward }}</td><td data-label="Bed"><a class="bed-link" href="{{ url_for('bed_page', bed_id=e.bed_id) }}">{{ e.label }}</a></td>{% endif %}
         <td data-label="From">{{ ui.badge(e.old_status, true) }}</td>
         <td data-label="To">{{ ui.badge(e.new_status, true) }}</td>
