@@ -1,45 +1,75 @@
-# Stage 4 (hybrid): the same app image runs on Kubernetes, but the database is
-# PostgreSQL on the virtual machine from Stage 1, reached by the VM's IP address.
-# Apply after k8s/00-namespace.yaml and the Secret; the in-cluster db is removed.
-# Same as k8s/20-app.yaml except DB_HOST.
+# Stage 4 (hybrid), hardened against DoS: the app runs on Kubernetes, the database on its own VM
+# (192.168.167.150, PostgreSQL 18, TLS only). The unhardened original is app-hybrid.baseline.yaml.
+# Apply after k8s/00-namespace.yaml and the Secret bedboard-db.
+#
+# What is different from the baseline, and why:
+#  - 3 replicas, rolling update with no pod removed before its replacement is ready.
+#  - gunicorn with threads: /health and /livez are still answered while other requests wait for the DB.
+#  - startupProbe + tcpSocket liveness: a database outage can no longer crash-loop the pods
+#    (seed.py waits for the DB before gunicorn starts; liveness no longer needs a free worker).
+#  - DB_POOL_MAX=3: 4 pods x 2 workers x 3 = 24 connections at most, under the role limit of 25.
+#  - requests/limits for CPU and memory, and a PodDisruptionBudget.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: bedboard
   namespace: bedboard
 spec:
-  replicas: 2
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
   selector:
     matchLabels: { app: bedboard }
   template:
     metadata:
       labels: { app: bedboard }
     spec:
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: bedboard-app:1.2
+          image: bedboard-app:1.8
           imagePullPolicy: IfNotPresent
+          args: ["gunicorn", "--workers", "2", "--threads", "2", "--worker-class", "gthread",
+                 "--bind", "0.0.0.0:5000", "--timeout", "30", "--graceful-timeout", "20",
+                 "--keep-alive", "5", "--max-requests", "5000", "--max-requests-jitter", "500",
+                 "--limit-request-line", "4094", "--limit-request-fields", "50",
+                 "--limit-request-field_size", "8190", "app:app"]
           ports:
             - containerPort: 5000
           envFrom:
             - secretRef: { name: bedboard-db }
           env:
             - name: DB_HOST
-              value: "192.168.167.128"     # the VM's host-only IP (PostgreSQL from Stage 1)
-          readinessProbe:
-            httpGet: { path: /health, port: 5000 }
-            periodSeconds: 3
-            timeoutSeconds: 4
-            failureThreshold: 2
-          livenessProbe:
-            httpGet: { path: /livez, port: 5000 }
-            initialDelaySeconds: 10
+              value: "192.168.167.150"     # the database VM (PostgreSQL 18, TLS only)
+            - name: PGSSLMODE           # libpq reads this: TLS to the database VM
+              value: "require"
+            - name: TRUST_PROXY         # 1.6: client address from Nginx's X-Forwarded-For
+              value: "1"
+            - name: DB_POOL_MAX         # connections per gunicorn worker
+              value: "3"
+            - name: SESSION_COOKIE_NAME   # own name per stage: browsers share cookies across ports
+              value: bedboard_k8s
+            - name: COOKIE_SECURE         # reached over HTTPS only (Nginx on the VM, port 1717)
+              value: "1"
+          startupProbe:                 # gives seed.py up to 7.5 minutes to reach a database that is down
+            tcpSocket: { port: 5000 }
+            periodSeconds: 5
+            failureThreshold: 90
+          readinessProbe:               # not ready = no traffic, but never a restart
+            httpGet: { path: /livez, port: 5000 }   # 1.8: no DB check, so a DB outage shows the app page, not Nginx text
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:                # only "is the port still answering", so load cannot kill pods
+            tcpSocket: { port: 5000 }
             periodSeconds: 10
-            timeoutSeconds: 2
+            timeoutSeconds: 3
+            failureThreshold: 6
           lifecycle:
             preStop:
               exec: { command: ["sleep", "5"] }
@@ -51,8 +81,8 @@ spec:
             - name: tmp
               mountPath: /tmp
           resources:
-            requests: { memory: 64Mi, cpu: 50m }
-            limits: { memory: 256Mi }
+            requests: { memory: 128Mi, cpu: 200m }
+            limits: { memory: 384Mi }
       volumes:
         - name: tmp
           emptyDir: { medium: Memory, sizeLimit: 16Mi }
@@ -69,3 +99,13 @@ spec:
     - port: 80
       targetPort: 5000
       nodePort: 30080
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: bedboard
+  namespace: bedboard
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: { app: bedboard }

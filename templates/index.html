@@ -1,82 +1,203 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bed Board</title>
-<style>
-  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f6f8; color: #1d2530; }
-  header { background: #12606b; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: baseline; }
-  header h1 { margin: 0; font-size: 22px; }
-  header small { opacity: .8; }
-  main { padding: 20px 24px; max-width: 1100px; margin: auto; }
-  .cards { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
-  .card { background: #fff; border-radius: 8px; padding: 12px 16px; min-width: 150px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
-  .card b { font-size: 24px; display: block; }
-  .card.total { background: #12606b; color: #fff; }
-  form.filters { margin-bottom: 16px; display: flex; gap: 8px; align-items: center; }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; }
-  th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid #e5e8eb; font-size: 14px; }
-  th { background: #eef1f4; }
-  .pill { padding: 2px 10px; border-radius: 10px; font-size: 13px; font-weight: 600; }
-  .Free { background: #d9f2e3; color: #1b6b3a; }
-  .Occupied { background: #fbe0e0; color: #9b1c1c; }
-  .Cleaning { background: #fdf1d3; color: #8a5a00; }
-  td form { display: inline; }
-  select, button { font: inherit; padding: 3px 6px; }
-  footer { text-align: center; color: #667; font-size: 12px; padding: 16px; }
-</style>
-</head>
-<body>
-<header>
-  <h1>Bed Board</h1>
-  <small>Synthetic data only &middot; served by {{ host }}</small>
-</header>
-<main>
-  <div class="cards">
-    <div class="card total"><b>{{ total_free }} / {{ total_beds }}</b>free beds, whole hospital</div>
-    {% for s in summary %}
-    <div class="card"><b>{{ s.free }}</b>{{ s.ward }} free of {{ s.total }}
-      <br><small>{{ s.occupied }} occupied &middot; {{ s.cleaning }} cleaning</small></div>
-    {% endfor %}
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Bed board - Bed Board{% endblock %}
+{% block head %}
+<noscript><meta http-equiv="refresh" content="{{ refresh_seconds }};url={{ refresh_url }}"></noscript>
+{% endblock %}
+{% block body_attrs %} data-poll="{{ url_for('api_board_version') }}" data-version="{{ version }}" data-poll-seconds="{{ poll_seconds }}" data-refresh="{{ refresh_seconds }}" data-now="{{ server_now }}"{% endblock %}
+{% block content %}
+{% set n_wards = summary|length %}
+{% set overdue_total = summary|sum(attribute='cleaning_overdue') %}
+  <div class="page-head">
+    <div>
+      <h1>Bed board</h1>
+      <p class="sub">Live bed status across {{ n_wards }} ward{{ '' if n_wards == 1 else 's' }}{% if not can_edit %} &middot; you have read-only access{% endif %}</p>
+    </div>
+    <p class="live" aria-live="polite">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span data-live-text>Updated {{ now }}</span>
+      <button type="button" class="btn btn-primary btn-sm" data-live-refresh hidden>New changes &middot; Refresh</button>
+    </p>
   </div>
 
-  <form class="filters" method="get">
-    <label>Ward
-      <select name="ward"><option value="">All</option>
-        {% for w in wards %}<option {% if w == ward %}selected{% endif %}>{{ w }}</option>{% endfor %}
-      </select></label>
-    <label>Status
-      <select name="status"><option value="">All</option>
-        {% for st in statuses %}<option {% if st == status %}selected{% endif %}>{{ st }}</option>{% endfor %}
-      </select></label>
-    <button type="submit">Filter</button>
-  </form>
+  {% if notice %}<div class="flash flash-warn" role="alert">{{ ui.icon('info', 18) }}<span>{{ notice }}</span></div>{% endif %}
 
-  <table>
-    <tr><th>Ward</th><th>Bed</th><th>Status</th><th>Last change</th><th>Set status</th></tr>
-    {% for b in beds %}
-    <tr>
-      <td>{{ b.ward }}</td>
-      <td>{{ b.label }}</td>
-      <td><span class="pill {{ b.status }}">{{ b.status }}</span></td>
-      <td>{{ b.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
-      <td>
-        <form method="post" action="/beds/{{ b.id }}/status">
-          <input type="hidden" name="ward" value="{{ ward or '' }}">
-          <input type="hidden" name="filter_status" value="{{ status or '' }}">
-          <select name="status">
-            {% for st in statuses %}<option {% if st == b.status %}selected{% endif %}>{{ st }}</option>{% endfor %}
-          </select>
-          <button type="submit">Save</button>
-        </form>
-      </td>
-    </tr>
+  <section class="stats" aria-label="Summary">
+    <div class="card stat">
+      <p class="eyebrow">Total beds</p>
+      <p class="stat-num">{{ total_beds }}</p>
+      <p class="muted small">in {{ n_wards }} ward{{ '' if n_wards == 1 else 's' }}</p>
+    </div>
+    <div class="card stat">
+      {{ ui.badge('Free') }}
+      <p class="stat-num">{{ total_free }}</p>
+      <p class="muted small">{{ (100 * total_free / total_beds)|round|int if total_beds else 0 }}% of beds
+        {%- if total_level == 'full' %} <span class="tag tag-danger">Full</span>
+        {%- elif total_level == 'near' %} <span class="tag tag-danger">Almost full</span>{% endif %}</p>
+    </div>
+    <div class="card stat">
+      {{ ui.badge('Occupied') }}
+      <p class="stat-num">{{ total_occupied }}</p>
+      <p class="muted small">{{ total_occupancy }}% of beds</p>
+    </div>
+    <div class="card stat">
+      {{ ui.badge('Cleaning') }}
+      <p class="stat-num">{{ total_cleaning }}</p>
+      <p class="muted small">{% if overdue_total %}<span class="late">{{ overdue_total }} past the time limit</span>{% else %}{{ (100 * total_cleaning / total_beds)|round|int if total_beds else 0 }}% of beds{% endif %}</p>
+    </div>
+  </section>
+
+  <section class="grid-2" aria-label="Needs attention">
+    <div class="card">
+      <div class="card-head">
+        <span class="icon-box tone-occupied">{{ ui.icon('alert', 18) }}</span>
+        <div class="grow"><h2>Almost full</h2><p class="muted small">Wards with {{ near_full_percent }}% of beds free or fewer</p></div>
+        <span class="count tone-occupied">{{ near_full|length }}</span>
+      </div>
+      {% if near_full %}
+      <ul class="rows">
+        {% for s in near_full %}
+        <li><span><a href="{{ url_for('index', ward=s.ward) }}">{{ s.ward }}</a> <span class="muted small">{{ s.total }} beds</span></span>
+            <strong class="text-occupied">{{ s.free }} of {{ s.total }} free</strong></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-line">{{ ui.icon('check') }}Every ward has more than {{ near_full_percent }}% of its beds free.</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-head">
+        <span class="icon-box tone-cleaning">{{ ui.icon('clock', 18) }}</span>
+        <div class="grow"><h2>Cleaning too long</h2><p class="muted small">In Cleaning for {{ clean_warn_minutes }} min or more</p></div>
+        <span class="count tone-cleaning">{{ overdue_total }}</span>
+      </div>
+      {% if overdue_beds %}
+      <ul class="rows">
+        {% for b in overdue_beds %}
+        <li><span><a class="bed-link" href="{{ url_for('bed_page', bed_id=b.id) }}">{{ b.label }}</a> <span class="muted small">{{ b.ward }}</span></span>
+            <strong class="text-cleaning">{{ b.seconds_in_status|duration }}</strong></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty-line">{{ ui.icon('check') }}No bed has been in Cleaning that long.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="occ-title">
+    <div class="card-head between">
+      <div><h2 id="occ-title">Occupancy by ward</h2><p class="muted small">Share of beds in each status</p></div>
+      <ul class="legend" aria-hidden="true">
+        <li><span class="swatch seg-free"></span>Free</li>
+        <li><span class="swatch seg-occupied"></span>Occupied</li>
+        <li><span class="swatch seg-cleaning"></span>Cleaning</li>
+      </ul>
+    </div>
+    {% if summary %}
+    <ul class="wards">
+      {% for s in summary %}
+      <li class="ward-row">
+        <div class="ward-name">
+          <a href="{{ url_for('index', ward=s.ward) }}">{{ s.ward }}</a>
+          {% if s.level == 'full' %}<span class="tag tag-danger">Full</span>{% elif s.level == 'near' %}<span class="tag tag-danger">Almost full</span>{% endif %}
+          <span class="muted small block">{{ s.total }} bed{{ '' if s.total == 1 else 's' }}</span>
+        </div>
+        {{ ui.stack(s.free, s.occupied, s.cleaning, s.ward) }}
+        <div class="ward-val">
+          <strong>{{ s.occupancy }}% occupied</strong>
+          <span class="muted small block">{{ s.free }} free &middot; {{ s.cleaning }} cleaning</span>
+          {% if s.cleaning_overdue %}<span class="late small block">{{ s.cleaning_overdue }} cleaning for over {{ clean_warn_minutes }} min</span>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
     {% else %}
-    <tr><td colspan="5">No beds match this filter.</td></tr>
-    {% endfor %}
-  </table>
-</main>
-<footer>CET322 &middot; One Service, Four Ways &middot; Bed Board</footer>
-</body>
-</html>
+    <div class="empty">
+      <span class="icon-circle">{{ ui.icon('bed', 24) }}</span>
+      <p class="empty-title">No beds on the board yet</p>
+      <p class="muted">A ward shows here once it has at least one bed.</p>
+      {% if is_admin %}<a class="btn btn-primary" href="{{ url_for('admin_beds') }}">{{ ui.icon('plus') }}Add wards and beds</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-label="Filter beds">
+    <form class="filters" method="get" action="{{ url_for('index') }}">
+      <label class="field">
+        <span class="field-label">Ward</span>
+        <select name="ward"><option value="">All wards</option>
+          {% for w in wards %}<option{% if w == ward %} selected{% endif %}>{{ w }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Status</span>
+        <select name="status"><option value="">All statuses</option>
+          {% for st in statuses %}<option{% if st == status %} selected{% endif %}>{{ st }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="field field-grow">
+        <span class="field-label">Search</span>
+        <span class="input-icon">{{ ui.icon('search') }}<input type="search" name="q" value="{{ q or '' }}" maxlength="30" placeholder="Bed code, e.g. ICU-03" autocapitalize="characters"></span>
+      </label>
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Apply</button>
+        {% if ward or status or q %}<a class="btn btn-ghost" href="{{ url_for('index') }}">Clear</a>{% endif %}
+      </div>
+    </form>
+    <p class="hint">{{ ui.icon('link', 14) }}Filters live in the page address, so a filtered view can be bookmarked or shared.</p>
+  </section>
+
+  <section class="card card-flush" id="beds" aria-labelledby="beds-title">
+    <div class="card-head between pad">
+      <div>
+        <h2 id="beds-title">Beds</h2>
+        <p class="meta">{{ beds|length }} of {{ total_beds }} beds shown &middot; updated {{ now }} &middot; reloads every {{ refresh_seconds }} s without JavaScript</p>
+      </div>
+    </div>
+    {% if beds %}
+    <table class="table table-cards table-beds">
+      <thead>
+        <tr><th scope="col">Bed</th><th scope="col">Ward</th><th scope="col">Status</th><th scope="col">In status</th><th scope="col">Last change</th><th scope="col" class="right">{% if can_edit %}Next step{% else %}Details (read only){% endif %}</th></tr>
+      </thead>
+      <tbody>
+      {% for b in beds %}
+      <tr{% if b.overdue %} class="overdue"{% endif %}>
+        <td data-label="Bed"><a class="bed-link" href="{{ url_for('bed_page', bed_id=b.id) }}">{{ b.label }}</a></td>
+        <td data-label="Ward">{{ b.ward }}</td>
+        <td data-label="Status">{{ ui.badge(b.status, true) }}</td>
+        <td data-label="In status">{% if b.overdue %}<span class="late" title="Cleaning for {{ clean_warn_minutes }} min or more">{{ ui.icon('clock', 14) }}<span data-since="{{ b.updated_at.timestamp()|int }}">{{ b.seconds_in_status|duration }}</span></span>{% else %}<span data-since="{{ b.updated_at.timestamp()|int }}">{{ b.seconds_in_status|duration }}</span>{% endif %}</td>
+        <td data-label="Last change" class="muted">{{ b.updated_at|when }}</td>
+        <td class="right cell-actions">
+          {% if can_edit %}
+          <form method="post" action="/beds/{{ b.id }}/status" class="inline">
+            {{ ui.csrf() }}
+            <input type="hidden" name="status" value="{{ next_status[b.status] }}">
+            <input type="hidden" name="version" value="{{ b.version }}">
+            <input type="hidden" name="ward" value="{{ ward or '' }}">
+            <input type="hidden" name="filter_status" value="{{ status or '' }}">
+            <input type="hidden" name="q" value="{{ q or '' }}">
+            <button type="submit" class="btn btn-secondary btn-sm">Mark {{ next_status[b.status] }}</button>
+          </form>
+          {% endif %}
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('bed_page', bed_id=b.id) }}">Details</a>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% elif total_beds %}
+    <div class="empty">
+      <span class="icon-circle">{{ ui.icon('search', 24) }}</span>
+      <p class="empty-title">No beds match this filter.</p>
+      <p class="muted">Try another ward or status, or clear the search.</p>
+      <a class="btn btn-secondary" href="{{ url_for('index') }}">Clear filters</a>
+    </div>
+    {% else %}
+    <div class="empty">
+      <span class="icon-circle">{{ ui.icon('bed', 24) }}</span>
+      <p class="empty-title">No beds yet</p>
+      <p class="muted">{% if is_admin %}Add a ward and its beds to start.{% else %}An admin has to add wards and beds first.{% endif %}</p>
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

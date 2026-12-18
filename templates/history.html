@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}{% if bed %}History of {{ bed.label }}{% else %}Recent changes{% endif %} - Bed Board{% endblock %}
+{% block content %}
+  {% if bed %}
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Board</a><span aria-hidden="true">/</span>
+    <a href="{{ url_for('bed_page', bed_id=bed.id) }}">{{ bed.label }}</a><span aria-hidden="true">/</span>
+    <span aria-current="page">History</span>
+  </nav>
+  <div class="page-head">
+    <div>
+      <h1>History of {{ bed.ward }} {{ bed.label }}</h1>
+      <p class="sub">Now {{ ui.badge(bed.status, true) }}{% if not bed.active %} <span class="tag tag-muted">retired</span>{% endif %}
+        &middot; {{ events|length }} change{{ '' if events|length == 1 else 's' }} on this page, newest first</p>
+    </div>
+    <a class="btn btn-secondary" href="{{ url_for('bed_page', bed_id=bed.id) }}">{{ ui.icon('bed') }}Bed page</a>
+  </div>
+  {% else %}
+  <div class="page-head">
+    <div>
+      <h1>Recent changes</h1>
+      <p class="sub">Status changes in the whole hospital, newest first, {{ limit }} per page</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <section class="card card-flush">
+    {% if events %}
+    <table class="table table-cards">
+      <thead>
+        <tr><th scope="col">When</th>{% if not bed %}<th scope="col">Ward</th><th scope="col">Bed</th>{% endif %}<th scope="col">From</th><th scope="col">To</th><th scope="col">By</th></tr>
+      </thead>
+      <tbody>
+      {% for e in events %}
+      <tr>
+        <td data-label="When"><time datetime="{{ e.changed_at.isoformat() }}">{{ e.changed_at.strftime('%Y-%m-%d %H:%M:%S') }}</time></td>
+        {% if not bed %}<td data-label="Ward">{{ e.ward }}</td><td data-label="Bed"><a class="bed-link" href="{{ url_for('bed_page', bed_id=e.bed_id) }}">{{ e.label }}</a></td>{% endif %}
+        <td data-label="From">{{ ui.badge(e.old_status, true) }}</td>
+        <td data-label="To">{{ ui.badge(e.new_status, true) }}</td>
+        <td data-label="By">{% if e.changed_by %}{{ e.changed_by }}{% else %}<span class="muted">before login</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+      <span class="icon-circle">{{ ui.icon('history', 24) }}</span>
+      <p class="empty-title">{% if page > 1 %}No more changes on this page.{% else %}No status changes recorded yet.{% endif %}</p>
+      <p class="muted">Changes appear here as soon as staff move beds through the cycle.</p>
+    </div>
+    {% endif %}
+    {% if page > 1 or has_next %}
+    {% set here = 'bed_history_page' if bed else 'history_page' %}
+    {% set args = {'bed_id': bed.id} if bed else {} %}
+    <div class="card-foot pad">
+      <span class="muted small">Page {{ page }}</span>
+      {{ ui.pager(page, page > 1, has_next, url_for(here, page=page - 1, limit=limit, **args), url_for(here, page=page + 1, limit=limit, **args)) }}
+    </div>
+    {% endif %}
+  </section>
+{% endblock %}

@@ -1,5 +1,9 @@
 # Stage 4: Hybrid deployment
 
+> **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128:8445 (port 8082 redirects). The VM's Nginx (`deploy/vm/nginx-k8s.conf`) terminates TLS in front of the NodePort. The steps below describe the original HTTP setup.
+
+> **Current setup (images 1.6 to 1.8):** the app runs on its own VM (minikube, 3 Pods, gunicorn 2 workers x 2 threads) behind Nginx on **https://192.168.167.140:1717**, and PostgreSQL 18 runs on a separate database VM (**192.168.167.150**, TLS only). Nginx adds DoS hardening (rate and connection limits, health-check cache, nftables, fail2ban; `deploy/vm/nginx-stage4.conf`, `dos.nft`, `fail2ban/`, switch with `bedboard-dos on|off`) and serves a designed 503 page when no Pod answers. Readiness uses `/livez` since image 1.8. The rest of this page describes the first hybrid setup (database on the VM at 192.168.167.128) and its measurements.
+
 Each technique has one role. No new application code.
 
 | Part | Runs on | Why it is placed there |

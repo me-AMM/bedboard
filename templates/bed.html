@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}{{ bed.label }} - Bed Board{% endblock %}
+{% block body_attrs %} data-poll="{{ url_for('api_board_version') }}" data-version="{{ version }}" data-poll-seconds="{{ poll_seconds }}" data-now="{{ server_now }}"{% endblock %}
+{% block content %}
+{% set nxt = next_status[bed.status] %}
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{{ url_for('index') }}">Board</a><span aria-hidden="true">/</span>
+    <a href="{{ url_for('index', ward=bed.ward) }}">{{ bed.ward }}</a><span aria-hidden="true">/</span>
+    <span aria-current="page">{{ bed.label }}</span>
+  </nav>
+
+  {% if notice %}<div class="flash flash-warn" role="alert">{{ ui.icon('info', 18) }}<span>{{ notice }}</span></div>{% endif %}
+
+  <section class="card bed-head">
+    <div>
+      <div class="title-row">
+        <h1>{{ bed.label }}</h1>
+        {{ ui.badge(bed.status) }}
+        {% if not bed.active %}<span class="tag tag-muted">Retired</span>{% endif %}
+      </div>
+      <p class="sub">{{ bed.ward }} ward &middot; bed #{{ bed.id }}</p>
+    </div>
+    <div class="bed-action">
+      {% if not bed.active %}
+        <p class="muted small">Retired: off the board.{% if is_admin %} <a href="{{ url_for('admin_beds') }}">Restore it</a> on Beds &amp; wards.{% else %} An admin can restore it.{% endif %}</p>
+      {% elif can_edit %}
+        <form method="post" action="/beds/{{ bed.id }}/status">
+          {{ ui.csrf() }}
+          <input type="hidden" name="status" value="{{ nxt }}">
+          <input type="hidden" name="version" value="{{ bed.version }}">
+          <input type="hidden" name="back" value="bed">
+          <button type="submit" class="btn btn-primary">{{ ui.icon({'Free': 'check', 'Occupied': 'user', 'Cleaning': 'spark'}[nxt]) }}Mark {{ nxt }}</button>
+        </form>
+        <p class="muted small">Next step: {{ bed.status }} &rarr; {{ nxt }}</p>
+      {% else %}
+        <p class="muted small">{{ ui.icon('lock', 14) }}You have read-only access. Staff can change the status.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="stats" aria-label="Bed facts">
+    <div class="card stat stat-sm">
+      <p class="eyebrow">Status</p>
+      {{ ui.badge(bed.status, true) }}
+    </div>
+    <div class="card stat stat-sm">
+      <p class="eyebrow">In this status</p>
+      <p class="stat-val"><span data-since="{{ bed.updated_at.timestamp()|int }}">{{ bed.seconds_in_status|duration }}</span>
+        {% if bed.overdue %}<span class="tag tag-warn">Past limit</span>{% endif %}</p>
+    </div>
+    <div class="card stat stat-sm">
+      <p class="eyebrow">Last change by</p>
+      <p class="stat-val">{% if last_by %}{{ last_by }}{% elif count %}<span class="muted">before login</span>{% else %}<span class="muted">no changes yet</span>{% endif %}</p>
+    </div>
+    <div class="card stat stat-sm">
+      <p class="eyebrow">Version</p>
+      <p class="stat-val">{{ bed.version }} <span class="muted small">used to catch clashing edits</span></p>
+    </div>
+  </section>
+
+  <div class="columns">
+    <section class="card" aria-labelledby="tl-title">
+      <div class="card-head between">
+        <div><h2 id="tl-title">Status history</h2><p class="muted small">Every change, newest first</p></div>
+        <span class="muted small">{{ count }} change{{ '' if count == 1 else 's' }}</span>
+      </div>
+      {% if events %}
+      <ol class="timeline">
+        {% for e in events %}
+        <li class="tl-item{{ ' is-current' if e.current }}">
+          <span class="tl-marker marker-{{ e.new_status|lower }}" aria-hidden="true"></span>
+          <div class="tl-body">
+            <div class="tl-change">{{ ui.badge(e.old_status, true) }}{{ ui.icon('arrow', 14, 'muted') }}<span class="sr-only">to</span>{{ ui.badge(e.new_status, true) }}</div>
+            <p class="muted small">by {% if e.changed_by %}{{ e.changed_by }}{% else %}an unknown user (before login){% endif %} &middot; <time datetime="{{ e.changed_at.isoformat() }}">{{ e.changed_at|when }}</time></p>
+          </div>
+          <span class="duration{{ ' duration-' ~ e.new_status|lower if e.current }}">{{ ui.icon('clock', 12) }}{{ e.new_status }} {% if e.current %}for {{ e.seconds|duration }} so far{% else %}stayed {{ e.seconds|duration }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <div class="card-foot">
+        <span class="muted small">Showing {{ (page - 1) * page_size + 1 }}&ndash;{{ (page - 1) * page_size + events|length }} of {{ count }}</span>
+        {{ ui.pager(page, page > 1, page < pages, url_for('bed_page', bed_id=bed.id, page=page - 1), url_for('bed_page', bed_id=bed.id, page=page + 1), 'Page ' ~ page ~ ' of ' ~ pages) }}
+      </div>
+      {% else %}
+      <div class="empty">
+        <span class="icon-circle">{{ ui.icon('history', 24) }}</span>
+        <p class="empty-title">No status changes recorded yet</p>
+        <p class="muted">Changes show here as soon as staff move this bed through the cycle.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <aside class="side">
+      <section class="card" aria-labelledby="share-title">
+        <div class="card-head"><div><h2 id="share-title">Time in each status</h2><p class="muted small">Last {{ share_days }} days</p></div></div>
+        {% if share %}
+        <ul class="share">
+          {% for s in share %}
+          <li><span class="share-label">{{ s.status }}</span>{{ ui.meter(s.seconds, 1 if not share else (share|sum(attribute='seconds')), s.status, s.status ~ ' ' ~ s.percent ~ '%') }}<span class="share-val">{{ s.percent }}%</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="empty-line">{{ ui.icon('info') }}Not enough history yet.</p>
+        {% endif %}
+      </section>
+      <section class="card" aria-labelledby="about-title">
+        <h2 id="about-title">About this bed</h2>
+        <dl class="facts">
+          <div><dt>Ward</dt><dd>{{ bed.ward }}</dd></div>
+          <div><dt>Bed ID</dt><dd>{{ bed.id }}</dd></div>
+          <div><dt>State</dt><dd>{{ 'Active' if bed.active else 'Retired' }}</dd></div>
+          <div><dt>Last change</dt><dd>{{ bed.updated_at|when }}</dd></div>
+          <div><dt>Recorded changes</dt><dd>{{ count }}</dd></div>
+        </dl>
+        <p class="small"><a href="{{ url_for('bed_history_page', bed_id=bed.id) }}">{{ ui.icon('history', 14) }}Plain history table</a></p>
+      </section>
+    </aside>
+  </div>
+{% endblock %}

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="refresh" content="10">
+<title>Bed Board is unavailable</title>
+<!-- Served by Nginx when no Bed Board pod can answer (pods restarting, minikube down).
+     Self-contained on purpose: no app, no database, no files from anywhere else. -->
+<style>
+  :root { --bg:#f5f7fa; --surface:#fff; --border:#e2e8f0; --text:#0f1b2a; --muted:#5a6b7f;
+          --accent:#0e7490; --on-accent:#fff; --tone-bg:#fee4e2; --tone-fg:#b42318;
+          --shadow:0 1px 2px rgba(15,27,42,.05),0 8px 24px -6px rgba(15,27,42,.06); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0b1220; --surface:#111a2b; --border:#24324a; --text:#e6edf5; --muted:#94a3b8;
+            --accent:#22b8cf; --on-accent:#06202a; --tone-bg:#3a1618; --tone-fg:#ff8a80;
+            --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -6px rgba(0,0,0,.35); }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text);
+         font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; }
+  header { background:var(--surface); border-bottom:1px solid var(--border); padding:12px 32px; }
+  .brand { display:inline-flex; align-items:center; gap:10px; font-weight:650; font-size:16px; }
+  .mark { display:inline-grid; place-items:center; width:32px; height:32px; border-radius:8px; background:var(--accent); color:var(--on-accent); }
+  main { flex:1; display:grid; place-items:center; padding:32px 16px; }
+  .card { width:100%; max-width:480px; background:var(--surface); border:1px solid var(--border); border-radius:8px;
+          box-shadow:var(--shadow); padding:32px 28px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .icon { display:inline-grid; place-items:center; width:56px; height:56px; border-radius:50%; background:var(--tone-bg); color:var(--tone-fg); }
+  .code { margin:0; font-size:44px; font-weight:650; letter-spacing:-.03em; line-height:1; color:var(--muted); }
+  h1 { margin:0; font-size:22px; letter-spacing:-.01em; }
+  p { margin:0; color:var(--muted); }
+  .btn { display:inline-flex; padding:9px 18px; border-radius:8px; background:var(--accent); color:var(--on-accent);
+         font-weight:650; text-decoration:none; margin-top:4px; }
+  .btn:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+  .note { font-size:12px; }
+  footer { border-top:1px solid var(--border); color:var(--muted); font-size:12px; padding:16px 32px; }
+  svg { fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11.5" r="2"/></svg></span>Bed Board</span>
+</header>
+<main>
+  <section class="card" role="alert">
+    <span class="icon"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></span>
+    <p class="code">503</p>
+    <h1>Bed Board is temporarily unavailable</h1>
+    <p>The service is restarting or can't be reached right now, so bed status can't be shown. Nothing you saved is lost.</p>
+    <a class="btn" href="">Try again now</a>
+    <p class="note">This page tries again by itself every 10 seconds.</p>
+  </section>
+</main>
+<footer>Bed Board &middot; CET322 One Service, Four Ways &middot; synthetic data only</footer>
+</body>
+</html>

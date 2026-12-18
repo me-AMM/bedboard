@@ -1,5 +1,7 @@
 # Stage 1: Bed Board on a virtual machine
 
+> **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128 (the VMware forward on http://localhost:8080 now redirects there). Nginx terminates TLS with a self-signed certificate (`deploy/vm/tls-cert.sh`, `deploy/vm/https-install.sh`). The steps below describe the original HTTP setup.
+
 The whole service (Flask app, Nginx, PostgreSQL) runs on one Ubuntu Server VM and opens in the host browser at http://localhost:8080.
 
 ## 1. Create the VM (VMware Workstation)

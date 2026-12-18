@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Users - Bed Board{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Users</h1>
+      <p class="sub">viewer: read only &middot; staff: also change beds &middot; admin: also manage users. Role and status changes take effect on the user's next click.</p>
+    </div>
+  </div>
+
+  <section class="card card-flush">
+    <table class="table table-cards">
+      <thead>
+        <tr><th scope="col">User</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col" class="right">Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td data-label="User"><span class="user-cell"><span class="avatar avatar-sm" aria-hidden="true">{{ u.username[:2]|upper }}</span><strong>{{ u.username }}</strong>{% if u.id == user.id %} <span class="muted small">(you)</span>{% endif %}</span></td>
+        <td data-label="Role">
+          {% if u.id == user.id %}<span class="role-tag role-{{ u.role }}">{{ u.role|capitalize }}</span>
+          {% else %}
+          <form method="post" action="{{ url_for('admin_set_role', user_id=u.id) }}" class="inline-form">
+            {{ ui.csrf() }}
+            <label class="sr-only" for="role-{{ u.id }}">Role for {{ u.username }}</label>
+            <select id="role-{{ u.id }}" name="role" class="select-sm">{% for r in roles %}<option{% if r == u.role %} selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+            <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+          </form>
+          {% endif %}
+        </td>
+        <td data-label="Status">{% if u.active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-muted">Disabled</span>{% endif %}</td>
+        <td data-label="Created" class="muted">{{ u.created_at.strftime('%Y-%m-%d') }}</td>
+        <td class="right cell-actions">
+          <a class="btn btn-secondary btn-sm" href="{{ url_for('admin_user_confirm', user_id=u.id, action='password') }}">{{ ui.icon('lock', 14) }}Reset password&hellip;</a>
+          {% if u.id != user.id %}
+            {% if u.active %}
+            <a class="btn btn-danger-ghost btn-sm" href="{{ url_for('admin_user_confirm', user_id=u.id, action='disable') }}">Disable&hellip;</a>
+            {% else %}
+            <form method="post" action="{{ url_for('admin_set_active', user_id=u.id) }}" class="inline">
+              {{ ui.csrf() }}
+              <input type="hidden" name="active" value="1">
+              <button type="submit" class="btn btn-secondary btn-sm">Enable</button>
+            </form>
+            {% endif %}
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-labelledby="add-user">
+    <h2 id="add-user">Add a user</h2>
+    <form class="filters" method="post" action="{{ url_for('admin_create_user') }}">
+      {{ ui.csrf() }}
+      <label class="field"><span class="field-label">Username</span>
+        <input type="text" name="username" pattern="[a-z0-9_.\-]{3,30}" autocapitalize="none" autocomplete="off" required></label>
+      <label class="field"><span class="field-label">Password</span>
+        <input type="password" name="password" minlength="{{ min_length }}" autocomplete="new-password" required></label>
+      <label class="field"><span class="field-label">Role</span>
+        <select name="role">{% for r in roles %}<option{% if r == 'viewer' %} selected{% endif %}>{{ r }}</option>{% endfor %}</select></label>
+      <div class="filter-actions"><button type="submit" class="btn btn-primary">{{ ui.icon('plus') }}Create user</button></div>
+    </form>
+    <p class="hint">Username: 3 to 30 characters, lower-case letters, digits, dot, dash or underscore. Password: at least {{ min_length }} characters.</p>
+  </section>
+{% endblock %}

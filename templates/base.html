@@ -1,0 +1,91 @@
+{% import "_ui.html" as ui with context %}<!doctype html>
+<html lang="en" data-theme="{{ theme }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}Bed Board{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg', v=asset_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css', v=asset_version) }}">
+<script src="{{ url_for('static', filename='js/app.js', v=asset_version) }}" defer></script>
+{% block head %}{% endblock %}
+</head>
+<body{% block body_attrs %}{% endblock %}>
+<a class="skip-link" href="#main">Skip to content</a>
+{{ ui.sprite() }}
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="{{ url_for('index') if user else url_for('login') }}">
+      <span class="brand-mark">{{ ui.icon('bed', 18) }}</span><span class="brand-name">Bed Board</span>
+    </a>
+    {% if user %}
+    {% set ep = request.endpoint %}
+    <nav class="nav" aria-label="Main">
+      <a href="{{ url_for('index') }}"{% if ep in ('index', 'bed_page') %} aria-current="page"{% endif %}>Board</a>
+      <a href="{{ url_for('history_page') }}"{% if ep in ('history_page', 'bed_history_page') %} aria-current="page"{% endif %}>Recent changes</a>
+      {% if is_admin %}
+      <a href="{{ url_for('admin_users') }}"{% if ep and ep.startswith('admin_u') %} aria-current="page"{% endif %}>Users</a>
+      <a href="{{ url_for('admin_beds') }}"{% if ep and (ep.startswith('admin_b') or ep.startswith('admin_w')) %} aria-current="page"{% endif %}>Beds &amp; wards</a>
+      {% endif %}
+    </nav>
+    {% endif %}
+    <div class="topbar-right">
+      <button type="button" class="icon-btn theme-toggle" id="theme-toggle" hidden aria-label="Switch between light and dark theme" title="Switch theme">
+        {{ ui.icon('moon', 18, 'when-light') }}{{ ui.icon('sun', 18, 'when-dark') }}
+      </button>
+      {% if user %}
+      <span class="user-chip">
+        <span class="avatar" aria-hidden="true">{{ user.username[:2]|upper }}</span>
+        <span class="user-name">{{ user.username }}</span>
+        <span class="role-tag role-{{ user.role }}">{{ user.role|capitalize }}</span>
+      </span>
+      <div class="desktop-only topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('account_password') }}">Password</a>
+        <form method="post" action="{{ url_for('logout') }}" class="inline">
+          {{ ui.csrf() }}
+          <button type="submit" class="btn btn-secondary btn-sm">Log out</button>
+        </form>
+      </div>
+      <details class="menu mobile-only">
+        <summary class="icon-btn" aria-label="Open menu">{{ ui.icon('menu', 18) }}</summary>
+        <div class="menu-panel">
+          <p class="menu-user">{{ user.username }} <span class="role-tag role-{{ user.role }}">{{ user.role|capitalize }}</span></p>
+          <a href="{{ url_for('index') }}">Board</a>
+          <a href="{{ url_for('history_page') }}">Recent changes</a>
+          {% if is_admin %}
+          <a href="{{ url_for('admin_users') }}">Users</a>
+          <a href="{{ url_for('admin_beds') }}">Beds &amp; wards</a>
+          {% endif %}
+          <a href="{{ url_for('account_password') }}">Change password</a>
+          <form method="post" action="{{ url_for('logout') }}">
+            {{ ui.csrf() }}
+            <button type="submit" class="btn btn-secondary btn-block">Log out</button>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+</header>
+<main id="main" class="main{% block main_class %}{% endblock %}">
+<div class="flash flash-error offline-banner" data-offline role="alert" hidden>
+  {{ ui.icon('alert', 18) }}
+  <span><strong data-offline-title>Live updates stopped.</strong>
+    <span data-offline-text>The beds below may be out of date. Don't rely on them until this message goes away.</span></span>
+  <button type="button" class="btn btn-sm btn-danger" data-offline-retry>Retry now</button>
+</div>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="flash flash-{{ 'ok' if category == 'ok' else 'error' }}" role="{{ 'status' if category == 'ok' else 'alert' }}">
+    {{ ui.icon('check' if category == 'ok' else 'alert', 18) }}<span>{{ message }}</span>
+  </div>
+{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer class="footer">
+  <div class="footer-in">
+    <span>Bed Board &middot; CET322 One Service, Four Ways &middot; synthetic data only</span>
+    <span>Served by {{ host }}</span>
+  </div>
+</footer>
+</body>
+</html>

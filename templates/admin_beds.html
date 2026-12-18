@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Beds and wards - Bed Board{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div>
+      <h1>Beds &amp; wards</h1>
+      <p class="sub">Only a Free bed can be retired. A retired bed is off the board and the counts, but its history stays; restore it any time.
+        A bed can be removed only while it has no recorded status changes. A ward can be deleted only when it has no beds at all (retired ones count).
+        A ward shows on the board once it has an active bed. Bed labels are stored in capitals.</p>
+    </div>
+  </div>
+
+  <section class="grid-2" aria-label="Add">
+    <form class="card form-card" method="post" action="{{ url_for('admin_add_ward') }}">
+      {{ ui.csrf() }}
+      <h2>Add a ward</h2>
+      <label class="field"><span class="field-label">Ward name</span>
+        <input type="text" name="name" maxlength="40" placeholder="e.g. Oncology" required></label>
+      <div><button type="submit" class="btn btn-primary">{{ ui.icon('plus') }}Add ward</button></div>
+    </form>
+    <form class="card form-card" method="post" action="{{ url_for('admin_add_bed') }}">
+      {{ ui.csrf() }}
+      <h2>Add a bed</h2>
+      <div class="field-row">
+        <label class="field"><span class="field-label">Ward</span>
+          <select name="ward_id" required>
+            <option value="">Choose&hellip;</option>
+            {% for w in wards %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span class="field-label">Bed label</span>
+          <input type="text" name="label" maxlength="20" placeholder="e.g. ONC-01" autocapitalize="characters" required></label>
+      </div>
+      <div><button type="submit" class="btn btn-primary">{{ ui.icon('plus') }}Add bed</button></div>
+    </form>
+  </section>
+
+  {% for w in wards %}
+  {% set active_n = w.beds|selectattr('active')|list|length %}
+  <section class="card card-flush" aria-labelledby="ward-{{ w.id }}">
+    <div class="card-head between pad">
+      <div>
+        <h2 id="ward-{{ w.id }}">{{ w.name }}</h2>
+        <p class="muted small">{{ active_n }} active, {{ w.beds|length - active_n }} retired</p>
+      </div>
+      {% if not w.beds %}<span class="tag tag-muted">Empty</span>{% endif %}
+    </div>
+    {% if w.beds %}
+    <table class="table table-cards">
+      <thead>
+        <tr><th scope="col">Bed</th><th scope="col">Status</th><th scope="col">In status</th><th scope="col">Changes</th><th scope="col">State</th><th scope="col" class="right">Actions</th></tr>
+      </thead>
+      <tbody>
+      {% for b in w.beds %}
+      <tr{% if not b.active %} class="retired"{% endif %}>
+        <td data-label="Bed"><a class="bed-link" href="{{ url_for('bed_page', bed_id=b.id) }}">{{ b.label }}</a></td>
+        <td data-label="Status">{{ ui.badge(b.status, true) }}</td>
+        <td data-label="In status">{{ b.seconds_in_status|duration }}</td>
+        <td data-label="Changes">{{ b.events }}</td>
+        <td data-label="State">{% if b.active %}<span class="tag tag-ok">Active</span>{% else %}<span class="tag tag-muted">Retired</span>{% endif %}</td>
+        <td class="right cell-actions">
+          {% if b.active %}
+            {% if b.status == 'Free' %}
+            <a class="btn btn-secondary btn-sm" href="{{ url_for('admin_bed_confirm', bed_id=b.id, action='retire') }}">Retire&hellip;</a>
+            {% else %}<span class="muted small">retire needs Free</span>{% endif %}
+          {% else %}
+            <form method="post" action="{{ url_for('admin_restore_bed', bed_id=b.id) }}" class="inline">
+              {{ ui.csrf() }}
+              <button type="submit" class="btn btn-secondary btn-sm">Restore</button>
+            </form>
+          {% endif %}
+          {% if b.events == 0 %}
+            <a class="btn btn-danger-ghost btn-sm" href="{{ url_for('admin_bed_confirm', bed_id=b.id, action='delete') }}">Remove&hellip;</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">
+      <span class="icon-circle">{{ ui.icon('bed', 24) }}</span>
+      <p class="empty-title">No beds in this ward yet</p>
+      <p class="muted">Add the first bed with the form above, or delete the ward if it isn't needed.</p>
+      <a class="btn btn-danger-ghost" href="{{ url_for('admin_ward_confirm', ward_id=w.id) }}">Delete ward&hellip;</a>
+    </div>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="card">
+    <div class="empty">
+      <span class="icon-circle">{{ ui.icon('bed', 24) }}</span>
+      <p class="empty-title">No wards yet</p>
+      <p class="muted">Add a ward first, then its beds.</p>
+    </div>
+  </section>
+  {% endfor %}
+{% endblock %}

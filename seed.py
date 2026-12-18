@@ -14,15 +14,17 @@ WARDS = {
 
 
 def wait_for_db(seconds=60):
-    """Containers and Pods can start before the database is ready, so retry."""
-    for _ in range(seconds):
+    """Containers and Pods can start before the database is ready, so retry for a while."""
+    deadline = time.monotonic() + seconds
+    while True:
         try:
             init_db()
             return
         except Exception as err:
+            if time.monotonic() > deadline:
+                raise SystemExit(f"Database not reachable, giving up: {err}")
             print(f"Waiting for database: {err}")
             time.sleep(1)
-    raise SystemExit("Database not reachable, giving up.")
 
 
 def main():

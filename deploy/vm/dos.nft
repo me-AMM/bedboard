@@ -1,0 +1,25 @@
+# Bed Board Stage 4: per-source limits on the HTTPS port, applied before ufw sees the packets.
+# Load:   sudo nft -f /etc/bedboard/dos.nft      Remove:  sudo nft delete table inet bedboard_dos
+add table inet bedboard_dos
+delete table inet bedboard_dos
+table inet bedboard_dos {
+    # sources that open new connections too fast (60/s, burst 120)
+    set rate_v4 {
+        type ipv4_addr
+        flags dynamic,timeout
+        timeout 1m
+        size 65535
+    }
+    # sources that hold more than 100 connections at once
+    set conn_v4 {
+        type ipv4_addr
+        flags dynamic
+        size 65535
+    }
+    chain input {
+        type filter hook input priority -10; policy accept;
+        iifname "lo" accept
+        tcp dport 1717 ct state new add @rate_v4 { ip saddr limit rate over 60/second burst 120 packets } counter drop
+        tcp dport 1717 ct state new add @conn_v4 { ip saddr ct count over 100 } counter drop
+    }
+}

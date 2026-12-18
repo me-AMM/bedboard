@@ -13,10 +13,14 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app.py seed.py docker-entrypoint.sh ./
 COPY templates ./templates
+COPY static ./static
 
 # Run as a non-root user
+# Files copied from a Windows PC can arrive as owner-only (700/600): make the app's files
+# readable for the non-root user, whatever the host permissions were.
 RUN useradd --create-home --uid 10001 bedboard \
-    && chmod +x docker-entrypoint.sh
+    && chmod +x docker-entrypoint.sh \
+    && chmod -R a+rX /app/static /app/templates
 USER 10001
 
 EXPOSE 5000

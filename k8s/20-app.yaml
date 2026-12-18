@@ -20,7 +20,7 @@ spec:
         seccompProfile: { type: RuntimeDefault }
       containers:
         - name: app
-          image: bedboard-app:1.2
+          image: bedboard-app:1.5
           imagePullPolicy: IfNotPresent     # image is loaded into minikube, not pulled
           ports:
             - containerPort: 5000
@@ -29,6 +29,10 @@ spec:
           env:
             - name: DB_HOST
               value: db
+            - name: SESSION_COOKIE_NAME   # own name per stage: browsers share cookies across ports
+              value: bedboard_k8s
+            - name: COOKIE_SECURE         # reached over HTTPS only (Nginx on the VM, port 8445)
+              value: "1"
           readinessProbe:            # no traffic until the app and database answer
             httpGet: { path: /health, port: 5000 }
             periodSeconds: 3

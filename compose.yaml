@@ -21,16 +21,18 @@ services:
     restart: unless-stopped
 
   app:
-    image: bedboard-app:1.2
+    image: bedboard-app:1.5
     build: .
     container_name: app
     env_file: .env
     environment:
       DB_HOST: db          # the db container's name on bed-net
+      SESSION_COOKIE_NAME: bedboard_s2   # browsers share cookies across ports, so each stage gets its own name
+      COOKIE_SECURE: "1"                 # the app is only reached over HTTPS (Nginx on the VM)
     ports:
-      # VM port 8081 (8080 is the VM model), on the host-only IP only. Docker's published
-      # ports bypass ufw, so binding to one address is what keeps 8081 off the NAT network.
-      - "${HOST_IP:-192.168.167.128}:8081:5000"
+      # Only the VM itself can reach the app: Nginx on the VM (deploy/vm/nginx-docker.conf)
+      # answers on 192.168.167.128:8444 (HTTPS) and 8081 (redirect) and forwards to this port.
+      - "127.0.0.1:5081:5000"
     networks: [bed-net]
     depends_on:
       db:

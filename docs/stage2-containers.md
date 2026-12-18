@@ -1,5 +1,7 @@
 # Stage 2: Bed Board in containers
 
+> **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128:8444 (port 8081 redirects). The container is published on 127.0.0.1:5081 and the VM's Nginx (`deploy/vm/nginx-docker.conf`) is the HTTPS front. The steps below describe the original HTTP setup.
+
 Two containers on one user-defined Docker network, `bed-net`, running with Docker Engine inside the Ubuntu VM. The app reaches the database by its container name, `db`. Data lives in the named volume `pgdata`, so it survives container removal.
 
 | Container | Image | Port | Storage |
@@ -55,5 +57,5 @@ Data check: bed 2 set to Cleaning, then `docker compose down` and `up -d`: bed 2
 - PostgreSQL 18 images keep data under `/var/lib/postgresql`, so the volume is mounted there, not at `.../data`.
 - Compose prefixes names with the project name, so Docker lists the volume as `bedboard_pgdata` and the network as `bedboard_bed-net`.
 - The password is only in `.env`, which `.gitignore` and `.dockerignore` both exclude.
-- Docker's published ports bypass ufw, so port 8081 is published on the host-only IP only (`192.168.167.128:8081`). It is not reachable on the VM's NAT address. Set `HOST_IP` if your host-only IP is different.
+- From image 1.5 the container is published on `127.0.0.1:5081` only. Nginx on the VM (`deploy/vm/nginx-docker.conf`) answers on the host-only IP: HTTPS on 8444, and 8081 redirects to it. Nginx honours ufw, so 8081 and 8444 are allowed from the host-only network only. (Before 1.5 Docker published `192.168.167.128:8081` directly, which bypasses ufw.)
 - Both images are pinned by digest (`Dockerfile`, `compose.yaml`) and `requirements.txt` pins exact versions, so a rebuild gives the same packages.

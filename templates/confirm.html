@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Confirm - Bed Board{% endblock %}
+{% block main_class %} main-narrow{% endblock %}
+{% block content %}
+  <section class="card confirm">
+    <span class="icon-circle icon-circle-lg tone-{{ 'occupied' if kind == 'danger' else 'accent' }}">{{ ui.icon(icon, 22) }}</span>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ text }}</p>
+    <dl class="facts">
+      {% for label, value in details %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+    </dl>
+    {% if blocked %}
+    <div class="flash flash-warn" role="alert">{{ ui.icon('info', 18) }}<span>{{ blocked }}</span></div>
+    <div class="confirm-actions"><a class="btn btn-secondary" href="{{ back }}">{{ ui.icon('left') }}Back</a></div>
+    {% else %}
+    <form method="post" action="{{ action }}">
+      {{ ui.csrf() }}
+      {% for name, value in fields %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+      {% if password %}
+      <label class="field"><span class="field-label">New password (at least {{ min_length }} characters)</span>
+        <input type="password" name="password" minlength="{{ min_length }}" autocomplete="new-password" required autofocus></label>
+      {% endif %}
+      <div class="confirm-actions">
+        <a class="btn btn-secondary" href="{{ back }}">Cancel</a>
+        <button type="submit" class="btn btn-{{ 'danger' if kind == 'danger' else 'primary' }}">{{ button }}</button>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+{% endblock %}

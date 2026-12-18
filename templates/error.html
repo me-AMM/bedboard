@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}{{ title }} - Bed Board{% endblock %}
+{% block head %}{% if retry %}<meta http-equiv="refresh" content="{{ retry }}">{% endif %}{% endblock %}
+{% block main_class %} main-narrow{% endblock %}
+{% block content %}
+  {# Rendered without the database: only the request, the session and fixed texts. #}
+  <section class="card error-card">
+    <span class="icon-circle icon-circle-lg tone-{{ 'occupied' if status >= 500 or status == 403 else 'accent' }}">{{ ui.icon({403: 'lock', 401: 'lock', 404: 'search'}.get(status, 'server' if status >= 500 else 'alert'), 24) }}</span>
+    <p class="error-code">{{ status }}</p>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="confirm-actions center">
+      {% if retry %}
+      <a class="btn btn-primary" href="{{ request.path }}">Try again now</a>
+      {% elif user or session.get('uid') %}
+      <a class="btn btn-primary" href="{{ url_for('index') }}">{{ ui.icon('left') }}Back to the board</a>
+      {% else %}
+      <a class="btn btn-primary" href="{{ url_for('login') }}">Go to login</a>
+      {% endif %}
+    </div>
+  </section>
+{% endblock %}
