@@ -31,6 +31,18 @@ Synthetic data only: no real patient information.
 - No CDNs, web fonts or frameworks: one CSS file and one small JS file from `static/`. A Content-Security-Policy header allows only the app's own scripts and styles (no inline scripts or handlers). Jinja autoescaping stays on.
 - Stage 4 readiness uses `/livez`, so during a database outage the Pods keep serving that page instead of being taken out of the Service.
 
+Screenshots (synthetic demo data):
+
+| Dashboard (admin, light) | Dashboard (viewer, dark) |
+| --- | --- |
+| ![Dashboard, light theme](docs/screenshots/stage4-ui-dashboard-light.png) | ![Dashboard, dark theme, read-only viewer](docs/screenshots/stage4-ui-dashboard-dark-viewer.png) |
+| **Bed page (staff)** | **Database unavailable** |
+| ![Bed page with timeline](docs/screenshots/stage4-ui-bed-page.png) | ![Database unavailable page](docs/screenshots/stage4-ui-database-unavailable.png) |
+
+Phone width (375 px): board, bed list, confirmation step and 404 page.
+
+![Phone views](docs/screenshots/stage4-ui-phone.png)
+
 ## Login and roles
 
 | Role | Can do |
