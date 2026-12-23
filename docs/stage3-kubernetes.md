@@ -1,5 +1,7 @@
 # Stage 3: Bed Board on Kubernetes
 
+> **Current setup (since 21 Dec 2026, image 1.9.2):** this stage runs on the Stages 1-3 VM `bedboard-s123` at https://192.168.167.141:3445 (port 3082 redirects; NodePort 30090, image 1.9.2, database inside the cluster), set up by `deploy/vm/s123-setup.sh`. The rest of this page describes the first setup on 192.168.167.128; its measurements come from that VM.
+
 > **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128:8445 (port 8082 redirects). The VM's Nginx (`deploy/vm/nginx-k8s.conf`) terminates TLS in front of the NodePort. The steps below describe the original HTTP setup.
 
 A local minikube cluster runs inside the Ubuntu VM (Docker driver, 2 CPU, 2.2 GB, Kubernetes v1.37.0). Everything lives in the `bedboard` namespace.

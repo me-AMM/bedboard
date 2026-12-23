@@ -1,5 +1,7 @@
 # Stage 1: Bed Board on a virtual machine
 
+> **Current setup (since 21 Dec 2026, image 1.9.2):** this stage runs on the Stages 1-3 VM `bedboard-s123` at https://192.168.167.141:3443 (port 3080 redirects), set up by `deploy/vm/s123-setup.sh`. The rest of this page describes the first setup on 192.168.167.128; its measurements come from that VM.
+
 > **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128 (the VMware forward on http://localhost:8080 now redirects there). Nginx terminates TLS with a self-signed certificate (`deploy/vm/tls-cert.sh`, `deploy/vm/https-install.sh`). The steps below describe the original HTTP setup.
 
 The whole service (Flask app, Nginx, PostgreSQL) runs on one Ubuntu Server VM and opens in the host browser at http://localhost:8080.

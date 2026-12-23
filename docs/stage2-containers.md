@@ -1,5 +1,7 @@
 # Stage 2: Bed Board in containers
 
+> **Current setup (since 21 Dec 2026, image 1.9.2):** this stage runs on the Stages 1-3 VM `bedboard-s123` at https://192.168.167.141:3444 (port 3081 redirects; the app container is on 127.0.0.1:5091), set up by `deploy/vm/s123-setup.sh`. The rest of this page describes the first setup on 192.168.167.128; its measurements come from that VM.
+
 > **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128:8444 (port 8081 redirects). The container is published on 127.0.0.1:5081 and the VM's Nginx (`deploy/vm/nginx-docker.conf`) is the HTTPS front. The steps below describe the original HTTP setup.
 
 Two containers on one user-defined Docker network, `bed-net`, running with Docker Engine inside the Ubuntu VM. The app reaches the database by its container name, `db`. Data lives in the named volume `pgdata`, so it survives container removal.

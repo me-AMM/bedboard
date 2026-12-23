@@ -59,25 +59,27 @@ Phone width (375 px): board, bed list, confirmation step and 404 page.
 
 - All four stages are HTTPS only. Nginx on the VM terminates TLS with one self-signed certificate (`deploy/vm/tls-cert.sh`, `deploy/vm/https-install.sh`), so the browser shows a certificate warning once per address. The old HTTP ports only redirect; the API answers `426` over HTTP because a Basic login sent there would already be unencrypted. `COOKIE_SECURE=1` keeps the session cookie off plain HTTP.
 - Pages use a login form and a signed session cookie (8 hours). The JSON API accepts HTTP Basic (`curl -u name:password ...`) as well; Basic is accepted on `/api/` only. A browser session must send its security token (`csrf_token` form field or `X-CSRF-Token` header) on every change; Basic callers do not need one.
-- Five wrong passwords lock that account for 60 seconds. The login error never says whether the username or the password was wrong.
+- Five wrong passwords in a row from one client address lock that account for that address for 60 seconds; other addresses can still log in. The login error never says whether the username or the password was wrong.
 - `/health`, `/livez` and `/metrics` need no login and never touch the user table, so the probes and Prometheus keep working.
 - `SECRET_KEY` (32+ characters, the same on every copy of the app) must be set or the app will not start. Each stage uses its own cookie name (`SESSION_COOKIE_NAME`) because browsers share cookies across ports of one host.
 - The first start of an empty `users` table creates `admin`, `staff` and `viewer` from `ADMIN_PASSWORD`, `STAFF_PASSWORD` and `VIEWER_PASSWORD` in `.env`. After that the passwords live in the database (hashed with scrypt); change them on the account page or the Users page. Changing `.env` later does not change them.
 - Lost the only admin password? Run `DELETE FROM users;` in the database and restart the app: the three accounts are created again from `.env`.
 - The demo passwords are for a lab network only. Short or simple passwords are weak even with the lockout; change them before showing the app to anyone else.
 
-## Where each model runs (Stages 1-3 on one Ubuntu VM, host-only IP 192.168.167.128; Stage 4 now on two VMs)
+## Where each model runs (Stages 1-3 on their own VM, 192.168.167.141; Stage 4 on two VMs)
+
+Since 21 Dec 2026 Stages 1-3 run image 1.9.2 on a clone of the Stage 4 app VM (`bedboard-s123`, host-only IP 192.168.167.141, NAT 192.168.96.141), each stage with its own database and none of them touching the Stage 4 database VM. One script sets up all three: `deploy/vm/s123-setup.sh` (undo: `deploy/vm/s123-undo.sh`). The stage guides below still describe the first setup on 192.168.167.128 with ports 443/8444/8445, and their measurements come from that VM.
 
 | Model | Open from the host (HTTPS) | Guide |
 | --- | --- | --- |
-| 1. VM (Nginx + Gunicorn + PostgreSQL) | https://192.168.167.128 (http://localhost:8080 redirects there) | `docs/stage1-vm.md` |
-| 2. Containers (Docker Compose) | https://192.168.167.128:8444 (port 8081 redirects) | `docs/stage2-containers.md` |
-| 3. Kubernetes (minikube) | https://192.168.167.128:8445 (port 8082 redirects) | `docs/stage3-kubernetes.md` |
+| 1. VM (Nginx + Gunicorn + PostgreSQL) | https://192.168.167.141:3443 (port 3080 redirects) | `docs/stage1-vm.md` |
+| 2. Containers (Docker Compose) | https://192.168.167.141:3444 (port 3081 redirects) | `docs/stage2-containers.md` |
+| 3. Kubernetes (minikube) | https://192.168.167.141:3445 (port 3082 redirects) | `docs/stage3-kubernetes.md` |
 | 4. Hybrid (app on Kubernetes, DB on its own VM) | https://192.168.167.140:1717 (app VM; database VM 192.168.167.150, PostgreSQL 18 over TLS) | `docs/stage4-hybrid.md` |
 
 The app containers and Pods themselves speak plain HTTP; Nginx on the VM is the HTTPS front for all four stages (for Stage 2 that means the VM's Nginx sits in front of the container, reached on 127.0.0.1:5081). Undo: `deploy/vm/https-undo.sh`.
 
-Stage 4 first shared Stage 3's cluster on that VM (port 8445). It now runs on its own app VM (Nginx HTTPS on 192.168.167.140:1717 in front of minikube, 3 Pods) with the database on a separate VM (192.168.167.150, PostgreSQL 18 over TLS). `docs/stage4-hybrid.md` describes the first setup and its measurements. The four-way comparison is in `docs/comparison.md`.
+Stage 4 first shared Stage 3's cluster on the original VM (192.168.167.128, port 8445). It now runs on its own app VM (Nginx HTTPS on 192.168.167.140:1717 in front of minikube, 3 Pods) with the database on a separate VM (192.168.167.150, PostgreSQL 18 over TLS). `docs/stage4-hybrid.md` describes the first setup and its measurements. The four-way comparison is in `docs/comparison.md`.
 
 ## Layout
 
@@ -87,7 +89,7 @@ Stage 4 first shared Stage 3's cluster on that VM (port 8445). It now runs on it
 | `tests/` | Unit tests (209) |
 | `Dockerfile`, `docker-entrypoint.sh`, `compose.yaml` | Stage 2 image and containers |
 | `k8s/` | Stage 3 manifests; `k8s/hybrid/` for Stage 4 |
-| `deploy/vm/` | VM setup, systemd units, Nginx configs, fixed IPs, minikube start at boot, Stage 4 database access, nightly backups and restore test, Stage 4 DoS hardening (Nginx limits, nftables, fail2ban, `bedboard-dos` switch) and the Nginx 503 page |
+| `deploy/vm/` | VM setup (Stage 1 alone: `setup.sh`; Stages 1-3 on the clone: `s123-setup.sh`), systemd units, Nginx configs, fixed IPs, minikube start at boot, Stage 4 database access, nightly backups and restore test, Stage 4 DoS hardening (Nginx limits, nftables, fail2ban, `bedboard-dos` switch) and the Nginx 503 page |
 | `deploy/docker/`, `deploy/k8s/` | Test and measurement scripts |
 | `.env.example` | Settings template; copy to `.env` (never committed) |
 
