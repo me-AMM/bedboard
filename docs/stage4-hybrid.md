@@ -2,7 +2,7 @@
 
 > **Since image 1.5 this stage is HTTPS only:** open https://192.168.167.128:8445 (port 8082 redirects). The VM's Nginx (`deploy/vm/nginx-k8s.conf`) terminates TLS in front of the NodePort. The steps below describe the original HTTP setup.
 
-> **Current setup (images 1.6 to 1.9.2, live image `bedboard-app:1.9.2`):** the app runs on its own VM (minikube, 3 Pods, gunicorn 2 workers x 2 threads) behind Nginx on **https://192.168.167.140:1717**, and PostgreSQL 18 runs on a separate database VM (**192.168.167.150**, TLS only). Nginx adds DoS hardening (rate and connection limits, health-check cache, nftables, fail2ban; `deploy/vm/nginx-stage4.conf`, `dos.nft`, `fail2ban/`, switch with `bedboard-dos on|off`) and serves a designed 503 page when no Pod answers. Readiness uses `/livez` since image 1.8. Image 1.9 added the ward screen (`/screen`), live in-place updates (pages poll `/api/board/version` every 5 s, ETag/304) and full-ward alerts; times are shown in Africa/Cairo (`APP_TIMEZONE`). The rest of this page describes the first hybrid setup (database on the VM at 192.168.167.128) and its measurements.
+> **Current setup (images 1.6 to 1.9.2, live image `bedboard-app:1.9.2`):** the app runs on its own VM (minikube, 3 Pods, gunicorn 2 workers x 2 threads) behind Nginx on **https://192.168.167.140:1717**, and PostgreSQL 18 runs on a separate database VM (**192.168.167.150**, TLS only). Nginx adds DoS hardening (rate and connection limits, health-check cache, nftables, fail2ban; `deploy/vm/nginx-stage4.conf`, `dos.nft`, `fail2ban/`, switch with `bedboard-dos on|off`) and serves a designed 503 page when no Pod answers. Readiness uses `/livez` since image 1.8. The database VM is described in "Database VM (192.168.167.150)" below. Image 1.9 added the ward screen (`/screen`), live in-place updates (pages poll `/api/board/version` every 5 s, ETag/304) and full-ward alerts; times are shown in Africa/Cairo (`APP_TIMEZONE`). The rest of this page describes the first hybrid setup (database on the VM at 192.168.167.128) and its measurements.
 
 Each technique has one role. No new application code.
 
@@ -19,6 +19,24 @@ Design choice: the brief's "accepted alternative" is used. The minikube cluster 
 ![Hybrid architecture, current setup](hybrid-architecture.png)
 
 *Current setup: app VM 192.168.167.140 and database VM 192.168.167.150. The first setup described below (database on 192.168.167.128) is in [hybrid-architecture-first-setup.png](hybrid-architecture-first-setup.png).*
+
+## Database VM (192.168.167.150)
+
+Read from the VM on 23 Dec 2026 (read-only scan, no passwords). Ubuntu Server 26.04, 2 vCPU, 1.6 GB RAM, 16 GB disk, one adapter on the host-only network.
+
+| Part | Setting | Why |
+| --- | --- | --- |
+| PostgreSQL 18 | `listen_addresses = '192.168.167.150'`, port 5432 (settings in `conf.d/90-bedboard.conf`) | Listens on the host-only address only |
+| TLS | `ssl = on`, `ssl_min_protocol_version = TLSv1.2`, self-signed certificate `CN=bedboard-db.lab` (IP 192.168.167.150, valid to Dec 2028) | The app connects with `PGSSLMODE=require`; live connections use TLS 1.3 |
+| Who may connect (`pg_hba.conf`) | `hostssl bedboard bedboard 192.168.167.140/32 scram-sha-256`; locally only `postgres` (peer) | Only the app VM, only over TLS, only the `bedboard` user and database. Pod traffic leaves the app VM through NAT, so the database sees every Pod as 192.168.167.140 |
+| Passwords | `password_encryption = scram-sha-256` | The role's password is stored as a SCRAM hash |
+| Connection limits | `max_connections = 50`; role `bedboard` limited to 25 | 3 Pods x 2 workers x 3 = 18 in use at most, 24 at 4 Pods |
+| Firewall (ufw) | Default deny in; 5432 only from 192.168.167.140; SSH only from the lab networks | A second check besides `pg_hba.conf` |
+| Other settings | `authentication_timeout = 10s`, TCP keepalives, slow-query log (500 ms) | Drops half-open logins and dead connections |
+| Backups | `bedboard-backup.timer`, nightly | See Backups below |
+
+The `bedboard_test` database and its `pg_hba.conf` line (also from 192.168.167.140 only) are for the unit tests; remove both when the tests are no longer run there.
+
 
 Screenshots of every stage are in `docs/screenshots/`.
 
